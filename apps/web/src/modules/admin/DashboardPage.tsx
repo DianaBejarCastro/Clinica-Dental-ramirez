@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { useAuth } from '../auth/AuthProvider';
-import { Feedback } from './shared';
+import { PageTitle, Feedback } from './shared';
 import type { Dashboard } from './types';
 const metrics: { key: keyof Dashboard; label: string; url: string; permission: string }[] = [
   { key: 'totalUsers', label: 'Total usuarios', url: '/users', permission: 'users.view' }, { key: 'totalDoctors', label: 'Total doctores', url: '/doctors', permission: 'doctors.view' },
@@ -21,7 +21,7 @@ export default function DashboardPage() {
       .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [summaryPermissions]);
-  return <><p className="eyebrow">RESUMEN</p><h1>Hola, {session?.user.firstName}.</h1><p className="muted">Bienvenido a la administración de Clínica Dental RAMÍREZ.</p><Feedback error={error} />
+  return <><PageTitle page="/"/><Feedback error={error} />
     <div className="metrics-grid">{visibleMetrics.filter(metric => summary?.[metric.key] != null).map(metric => <a className="card metric" key={metric.key} href={`#${metric.url}`}><span>{metric.label}</span><strong>{summary![metric.key]}</strong><small>Ver registros →</small></a>)}</div>
     {canViewSummary && !summary && !error && <p role="status">Cargando resumen…</p>}<section className="card"><h2>Tu espacio de trabajo</h2><p>Usa el menú para gestionar el equipo, las sedes y la disponibilidad profesional.</p><p><strong>Roles:</strong> {session?.user.roles.join(', ') || 'Sin roles asignados'}</p>{(!canViewSummary || summary && !visibleMetrics.some(metric => summary[metric.key] != null)) && <p className="muted">No hay contadores disponibles para tus permisos actuales.</p>}</section></>;
 }

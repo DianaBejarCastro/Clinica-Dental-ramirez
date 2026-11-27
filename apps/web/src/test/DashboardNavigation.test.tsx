@@ -110,7 +110,7 @@ it('navega entre resumen y clínica marcando la ruta activa', async () => {
   expect(await screen.findByDisplayValue('Clínica Dental RAMÍREZ')).toBeTruthy();
   expect(nav.getByRole('link', { name: 'Datos de la clínica' }).getAttribute('aria-current')).toBe('page');
   await user.click(nav.getByRole('link', { name: 'Resumen' }));
-  expect(await screen.findByRole('heading', { name: 'Hola, Ana.' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Resumen', level: 1 })).toBeTruthy();
   expect(nav.getByRole('link', { name: 'Resumen' }).getAttribute('aria-current')).toBe('page');
 });
 

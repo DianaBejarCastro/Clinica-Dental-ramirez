@@ -1,9 +1,10 @@
+import ChargesPanel from './ChargesPanel';
+import { PageTitle } from '../admin/shared';
 import { documentLabel } from '../../components/IdentityDocumentFields';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import PatientAutocomplete,{type PatientSelection} from '../admin/patients/PatientAutocomplete';
-import {api,ApiError} from '../../services/api';
-import {Feedback,useAction,usePermissions} from '../admin/shared';
+import {api} from '../../services/api';
 import './cashier.css';
 export interface Treatment {treatmentPlanId:string;treatmentEpisodeId:string;patientProfileId:string;patientName:string;patientDocumentNumber:string|null;documentType?:string|null;documentCountryCode?:string|null;patientPhone:string|null;patientAge:number|null;treatmentTitle:string;doctorName:string;startedAt:string;agreedTotal:number;paidTotal:number;pendingBalance:number;paymentStatus:string}
 export interface Payment {id:string;treatmentPlanId:string;treatmentTitle:string;doctorName:string;amount:number;paidAt:string;paymentMethod:string|null;reference:string|null;notes:string|null;recordedByName:string;status:string}
@@ -13,20 +14,6 @@ const methods:Record<string,string>={CASH:'Efectivo',TRANSFER:'Transferencia',CA
 function PaymentHistory({items}:{items:Payment[]}){
  return items.length?<div className="cashier-table"><table><thead><tr>{['Fecha / Hora','Tratamiento','Importe','Método','Referencia','Registrado por','Estado'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{items.map(p=><tr key={p.id}><td data-label="Fecha / Hora" className="cashier-date">{new Date(p.paidAt).toLocaleDateString('es-BO')}<small>{new Date(p.paidAt).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})}</small></td><td data-label="Tratamiento">{p.treatmentTitle}</td><td data-label="Importe" className="cashier-money">{money(p.amount)}</td><td data-label="Método">{methods[p.paymentMethod??'']??p.paymentMethod??'—'}</td><td data-label="Referencia">{p.reference||'—'}</td><td data-label="Registrado por">{p.recordedByName}</td><td data-label="Estado"><span className="badge active">{p.status==='PAID'?'Pagado':p.status}</span></td></tr>)}</tbody></table></div>:<p className="muted">No hay pagos registrados.</p>;
 }
-function Collection({detail,onSaved}:{detail:Detail;onSaved:()=>Promise<void>}){
- const action=useAction(),can=usePermissions(),locked=useRef(false),retry=useRef<{fingerprint:string;key:string}|null>(null);
- const t=detail.treatment;
- async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(locked.current)return;locked.current=true;const form=e.currentTarget,f=new FormData(form);
-  const payload={amount:Number(f.get('amount')),paymentMethod:String(f.get('paymentMethod')),reference:String(f.get('reference')??'').trim()||null,notes:String(f.get('notes')??'').trim()||null};
-  const fingerprint=JSON.stringify(payload);if(retry.current?.fingerprint!==fingerprint)retry.current={fingerprint,key:crypto.randomUUID()};const key=retry.current.key;
-  try{await action.run(async()=>{if(!Number.isFinite(payload.amount)||payload.amount<=0||payload.amount>t.pendingBalance)throw Error('El importe debe ser positivo y no superar el saldo pendiente.');
-    try{await api(`/api/cashier/treatments/${t.treatmentPlanId}/payments`,'POST',{...payload,idempotencyKey:key});}
-    catch(error){if(error instanceof ApiError&&error.status===409)await onSaved().catch(()=>undefined);throw error;}
-    await onSaved();form.reset();retry.current=null;
-  },'Pago registrado.');}finally{locked.current=false;}
- }
- return <section className="cashier-collection"><h2>Registrar pago</h2><p className="muted">{t.treatmentTitle} · Saldo: {money(t.pendingBalance)}</p><Feedback {...action}/>{t.pendingBalance===0?<p className="success">Tratamiento pagado. No hay saldo pendiente.</p>:can('payments.create')?<form onSubmit={submit}><fieldset disabled={action.busy}><label>Importe a cobrar ahora (Bs)<input name="amount" type="number" min="0.01" max={t.pendingBalance} step="0.01" required/></label><button type="button" className="secondary cashier-full-payment" onClick={e=>{const input=e.currentTarget.form?.elements.namedItem('amount') as HTMLInputElement|null;if(input)input.value=String(t.pendingBalance);}}>Pago completo</button><label>Método de pago<select name="paymentMethod" required defaultValue=""><option value="" disabled>Selecciona un método</option>{Object.entries(methods).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label><label>Referencia / N.º de transacción<input name="reference" maxLength={200}/></label><label>Notas<textarea name="notes" maxLength={2000}/></label><small>No registres números de tarjeta ni información clínica.</small><button disabled={action.busy}>{action.busy?'Registrando…':'Registrar pago'}</button></fieldset></form>:<p>No tienes permiso para registrar pagos.</p>}</section>;
-}
 export default function CashierPayments(){
  const [patient,setPatient]=useState<PatientSelection|null>(null),[treatments,setTreatments]=useState<Treatment[]>([]),[history,setHistory]=useState<Payment[]>([]),[selected,setSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(false),[detailLoading,setDetailLoading]=useState(false),[error,setError]=useState('');
  const generation=useRef(0),detailGeneration=useRef(0);
@@ -34,15 +21,16 @@ export default function CashierPayments(){
   Promise.all([api<Treatment[]>(`/api/cashier/patients/${patient.patientId}/treatments`),api<Payment[]>(`/api/cashier/patients/${patient.patientId}/payments`)]).then(([ts,ps])=>{if(version===generation.current){setTreatments(ts);setHistory(ps);}}).catch(e=>{if(version===generation.current)setError(e.message);}).finally(()=>{if(version===generation.current)setLoading(false);});return()=>{generation.current++;};
  },[patient?.patientId]);
  useEffect(()=>{const version=++detailGeneration.current;setDetail(null);setDetailLoading(!!selected);setError('');if(!selected)return;api<Detail>(`/api/cashier/treatments/${selected}`).then(d=>{if(version===detailGeneration.current)setDetail(d);}).catch(e=>{if(version===detailGeneration.current)setError(e.message);}).finally(()=>{if(version===detailGeneration.current)setDetailLoading(false);});return()=>{detailGeneration.current++;};},[selected]);
- async function refresh(){const version=generation.current,dversion=detailGeneration.current;const [d,ts,ps]=await Promise.all([api<Detail>(`/api/cashier/treatments/${selected}`),api<Treatment[]>(`/api/cashier/patients/${patient!.patientId}/treatments`),api<Payment[]>(`/api/cashier/patients/${patient!.patientId}/payments`)]);if(version===generation.current&&dversion===detailGeneration.current){setDetail(d);setTreatments(ts);setHistory(ps);}}
+
 
  const [filter,setFilter]=useState('all');
  const totals=treatments.reduce((sum,x)=>({total:sum.total+Math.round(x.agreedTotal*100),paid:sum.paid+Math.round(x.paidTotal*100),pending:sum.pending+Math.round(x.pendingBalance*100)}),{total:0,paid:0,pending:0});
  const info=treatments[0];
  const visible=treatments.filter(x=>filter==='all'||(filter==='pending'?x.pendingBalance>0:x.paymentStatus==='PAID'));
- return <AdminLayout path="/cashier/payments" cashierPortal><div className="cashier-payments"><div><h1>Cobros de tratamientos</h1><p className="muted">Gestiona los pagos, saldos y tratamientos del paciente.</p></div><section className="card"><PatientAutocomplete searchEndpoint="/api/cashier/patients/search" onChange={setPatient}/></section>{error&&<p role="alert" className="error">{error}</p>}
+ return <AdminLayout path="/cashier/payments" cashierPortal><div className="cashier-payments"><PageTitle page="/cashier/payments"/><section className="card"><PatientAutocomplete searchEndpoint="/api/cashier/patients/search" onChange={setPatient}/></section>{error&&<p role="alert" className="error">{error}</p>}
  {loading&&<p role="status">Cargando tratamientos…</p>}
  {patient&&!loading&&!error&&<>
+ <ChargesPanel key={patient.patientId} patientId={patient.patientId} patientName={`${patient.firstName} ${patient.lastName}`}/>
  <div className="cashier-header"><section className="card cashier-patient"><span className="cashier-initials" aria-hidden="true">{patient.firstName[0]}{patient.lastName[0]}</span><div><h2>{patient.firstName} {patient.lastName}</h2><p>Documento: {documentLabel({...patient})} · Edad: {info?.patientAge??'—'}</p><p>Teléfono: {patient.phone||info?.patientPhone||'—'}</p>{patient.email&&<p>{patient.email}</p>}</div></section>
  <dl className="cashier-totals">{[['Costo total',money(totals.total/100)],['Total pagado',money(totals.paid/100)],['Saldo pendiente',money(totals.pending/100)],['N.º de tratamientos',treatments.length]].map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl></div>
  <div className="cashier-finance-layout">
@@ -51,7 +39,7 @@ export default function CashierPayments(){
  {detail&&<details className="cashier-procedures"><summary>Procedimientos · solo lectura</summary><h3>Procedimientos · solo lectura</h3><div className="cashier-table"><table><thead><tr><th>Procedimiento</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th>Estado</th></tr></thead><tbody>{detail.procedures.map((p,i)=><tr key={i}><td data-label="Procedimiento">{p.procedureName}</td><td data-label="Precio">{money(p.unitPrice)}</td><td data-label="Cantidad">{p.quantity}</td><td data-label="Subtotal">{money(p.subtotal)}</td><td data-label="Estado">{p.status}</td></tr>)}</tbody></table></div></details>}
  </section>
  <div className="cashier-payment-side"><section className="card"><label>Tratamiento para cobrar<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Selecciona un tratamiento</option>{treatments.map(x=><option key={x.treatmentPlanId} value={x.treatmentPlanId}>{x.treatmentTitle} · Saldo: {money(x.pendingBalance)}</option>)}</select></label>{!selected&&<p className="muted">Selecciona un tratamiento para registrar un pago.</p>}
- {detailLoading&&<p role="status">Cargando cuenta…</p>}{detail&&<Collection key={selected} detail={detail} onSaved={refresh}/>}</section>
+ {detailLoading&&<p role="status">Cargando cuenta…</p>}<p>Registra abonos en ?Cobros y abonos?. Los movimientos originales se conservan.</p></section>
  <section className="card cashier-summary"><h2>Resumen financiero</h2><dl><div><dt>Pagado</dt><dd>{money(totals.paid/100)}</dd></div><div><dt>Pendiente</dt><dd>{money(totals.pending/100)}</dd></div><div><dt>Total</dt><dd>{money(totals.total/100)}</dd></div></dl></section></div>
  <section className="card cashier-history"><h2>Historial de pagos del paciente</h2><PaymentHistory items={history}/></section>
  </div></>}

@@ -48,7 +48,7 @@ export function CatalogEditor({ item, category, options, busy, save, cancel }: {
         <section className="card"><h3>Estado</h3><label className="inventory-item-check"><input className="inventory-active-switch" name="isActive" type="checkbox" defaultChecked={item?.isActive??true}/> Activo</label><p>El artículo estará disponible en inventario.</p></section>
         <section className="card"><h3>Información</h3><p>El stock se modifica mediante movimientos de inventario.</p><p>Los lotes y las fechas de vencimiento se registran al recibir existencias.</p></section>
         <section className="card inventory-registration-summary" aria-label="Resumen de registro"><h3>Resumen de registro</h3><strong>{name||'Nombre del artículo'}</strong><dl><div><dt>Unidad de stock</dt><dd>{units[unit]}</dd></div><div><dt>Presentación</dt><dd>{packageUnit?`${units[packageUnit as keyof typeof units]} de ${content||'0'} ${countUnit(Number(content))}`:'Conteo directo'}</dd></div><div><dt>Stock mínimo</dt><dd>{minimum||'0'} {countUnit(Number(minimum))}</dd></div>{!item&&<><div><dt>Stock inicial</dt><dd>{initial?`${quantity||'0'} ${countUnit(Number(quantity),(packageUnit||unit) as keyof typeof units)}`:'Sin stock'}</dd></div><div><dt>Total a registrar</dt><dd>{initial?formatted(total):'0'} {countUnit(initial?total:0)}</dd></div>{initial&&<><div><dt>Sucursal</dt><dd>{options.centers.find(c=>c.id===center)?.name||'Selecciona una sucursal'}</dd></div>{tracksLots&&<div><dt>Lote</dt><dd>{batch||'Pendiente'}</dd></div>}{tracksLots&&expiration&&<div><dt>Vencimiento</dt><dd>{expiry||'Pendiente'}</dd></div>}</>}</>}</dl></section>
-        <div className="inventory-item-actions"><button type="button" className="secondary" onClick={cancel}>Cancelar</button><button type="submit">{busy?'Guardando…':item?'Guardar cambios':'Guardar artículo'}</button></div>
+        <div className="inventory-item-actions"><button type="button" className="secondary" onClick={cancel}>Cancelar</button><button className="primary-action" type="submit">{busy?'Guardando…':item?'Guardar cambios':'Guardar artículo'}</button></div>
       </div>
     </fieldset>
   </form>;
@@ -62,7 +62,7 @@ export function CatalogEditor({ item, category, options, busy, save, cancel }: {
     {isCategory&&<label>Orden<input name="displayOrder" type="number" defaultValue={category.displayOrder}/></label>}
     <label>Descripción<textarea name="description" maxLength={1000} defaultValue={item?.description??category?.description??''}/></label>
     <label><input name="isActive" type="checkbox" defaultChecked={item?.isActive??category?.isActive??true}/> Activo</label>
-    <button type="submit">{busy?'Guardando…':'Guardar'}</button><button type="button" className="secondary" onClick={cancel}>Cancelar</button>
+    <button className="primary-action" type="submit">{busy?'Guardando…':'Guardar'}</button><button type="button" className="secondary" onClick={cancel}>Cancelar</button>
   </fieldset></form>;
 }
 export function MovementEditor({doctor,options,stocks,busy,save,cancel}:{doctor:boolean;options:Options;stocks:Stock[];busy:boolean;save:(body:object,type:string)=>void;cancel:()=>void}) {
@@ -85,6 +85,6 @@ export function MovementEditor({doctor,options,stocks,busy,save,cancel}:{doctor:
       {lines.length>1&&<button type="button" className="secondary" onClick={()=>setLines(lines.filter((_,n)=>n!==i))}>Quitar artículo {i+1}</button>}</div>)}
     <button type="button" className="secondary" disabled={lines.length>=100} onClick={()=>setLines([...lines,{inventoryItemId:'',quantity:''}])}>Agregar artículo</button>
     <label>{type==='ADJUSTMENT'?'Motivo obligatorio':'Notas'}<textarea name="notes" maxLength={2000} required={type==='ADJUSTMENT'}/></label>
-    <button type="submit">{busy?'Registrando…':doctor?'Confirmar retiro':'Confirmar movimiento'}</button><button type="button" className="secondary" onClick={cancel}>Cancelar</button>
+    <button className="primary-action" type="submit">{busy?'Registrando…':doctor?'Confirmar retiro':'Confirmar movimiento'}</button><button type="button" className="secondary" onClick={cancel}>Cancelar</button>
   </fieldset></form>;
 }

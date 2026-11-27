@@ -95,10 +95,10 @@ export default function AppointmentForm({ edit, doctors, centers, specialties, s
       {loading && <p role="status">Consultando disponibilidad…</p>}
       {!loading && key && loadedKey === key && slots.length === 0 && <p>No hay horarios disponibles para una nueva reserva.</p>}
       {current && <p className="muted">La reserva actual pertenece a esta cita; puedes conservarla o elegir otro horario disponible.</p>}
-      {slotError && <button type="button" disabled={action.busy} onClick={() => setRevision(v => v + 1)}>Reintentar disponibilidad</button>}
+      {slotError && <button className="primary-action" type="button" disabled={action.busy} onClick={() => setRevision(v => v + 1)}>Reintentar disponibilidad</button>}
       <label>Motivo<input name="reason" maxLength={1000} defaultValue={edit?.reason ?? ''} disabled={action.busy} /></label>
       <label>Notas<textarea name="notes" maxLength={4000} defaultValue={edit?.notes ?? ''} disabled={action.busy} /></label>
-      <div className="actions"><button disabled={!patientId || !maySave || action.busy || loading || !selected || loadedKey !== key}>Guardar cita</button>
+      <div className="actions"><button className="primary-action" disabled={!patientId || !maySave || action.busy || loading || !selected || loadedKey !== key}>Guardar cita</button>
         <button type="button" className="secondary" disabled={action.busy} onClick={close}>Cerrar formulario</button></div>
     </form>
   </section>;

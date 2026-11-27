@@ -6,7 +6,7 @@ import { doctorNavigation, navigationGroups } from '../layouts/navigation';
 import { ApiError } from '../services/api';
 const mock=vi.hoisted(()=>vi.fn());
 vi.mock('../services/api',async original=>({...await original<typeof import('../services/api')>(),api:mock}));
-vi.mock('../modules/admin/shared',()=>({usePermissions:()=>()=>true}));
+vi.mock('../modules/admin/shared',async original=>({...await original<object>(),usePermissions:()=>()=>true}));
 const options={categories:[{id:'cat',code:'PROTECTION',name:'Protección',description:null,isActive:true,displayOrder:0}],centers:[{id:'c1',name:'Central'},{id:'c2',name:'Norte'}],doctors:[{id:'d',name:'Ana Doctor',professionalLicense:'LP-123',centerIds:['c1']}]};
 const stocks=[{inventoryItemId:'i1',centerId:'c1',center:'Central',code:'G1',name:'Guantes',categoryId:'cat',category:'Protección',unit:'BOX',quantityOnHand:20,minimumStock:5,status:'AVAILABLE',isActive:true},
 {inventoryItemId:'i2',centerId:'c1',center:'Central',code:'M1',name:'Mascarillas',categoryId:'cat',category:'Protección',unit:'UNIT',quantityOnHand:2,minimumStock:5,status:'LOW_STOCK',isActive:true},

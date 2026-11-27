@@ -62,7 +62,7 @@ public sealed class IdentitySeed(AppDbContext db, IdentitySupport support, IPass
         "ADMINISTRATOR" => true,
         "SECRETARY" => permission is "patients.view" or "patients.create" or "patients.update"
             or "payments.view" or "payments.create" || permission.StartsWith("appointments."),
-        "DOCTOR" => permission is "inventory.view" or "inventory.doctor.withdraw" || permission == "patients.view" || new[] {"clinical_history.", "odontogram.", "periodontogram.", "treatments.", "prescriptions."}.Any(permission.StartsWith),
+        "DOCTOR" => permission is "payments.view" or "payments.create" or "inventory.view" or "inventory.doctor.withdraw" || permission == "patients.view" || new[] {"clinical_history.", "odontogram.", "periodontogram.", "treatments.", "prescriptions."}.Any(permission.StartsWith),
         "CASHIER" => permission is "payments.view" or "payments.create",
         "DENTAL_ASSISTANT" => permission is "patients.view" or "appointments.view" or "inventory.view",
         _ => false

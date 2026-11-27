@@ -9,7 +9,7 @@ public sealed class PeriodontalService(AppDbContext db, ChartingAccess access, C
 {
     public Task<ExamSummary[]> History(Guid patient)=>exams.History(patient);
     public async Task<PeriodontalDetail> Get(Guid id) {
-        var e=await exams.Read(id);
+        var e=await exams.Read(id, shared: true);
         return new(await exams.Summary(e),await db.Set<PeriodontalSiteMeasurement>().AsNoTracking().Where(x=>x.PeriodontalExamId==id).OrderBy(x=>x.DentalToothId).ThenBy(x=>x.PeriodontalSiteId)
             .Select(x=>new MeasurementDto(x.Id,x.DentalToothId,x.PeriodontalSiteId,x.ProbingDepthMm,x.GingivalMarginMm,
                 x.ProbingDepthMm.HasValue && x.GingivalMarginMm.HasValue ? x.ProbingDepthMm+x.GingivalMarginMm : null,x.BleedingOnProbing,x.Plaque,x.Suppuration,x.Observation)).ToArrayAsync(),

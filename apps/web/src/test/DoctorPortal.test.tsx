@@ -38,7 +38,8 @@ it('shares admin shell, logo, header, footer and only one active navigation item
   for(const name of ['Resumen','Administración','Clínica','Equipo médico','Atención','Usuarios','Pacientes','Horarios'])expect(within(navigation).queryByText(name)).toBeNull();
   expect(document.querySelector('.shell > aside .brand')).toBeTruthy();
   expect(document.querySelector('.brand img, .brand .brand-mark')).toBeTruthy();
-  expect(document.querySelector('.workspace > header .header-context')?.textContent).toContain('Mis citas');
+  expect(screen.getByRole('heading',{name:'Mis citas',level:1})).toBeTruthy();
+  expect(document.querySelector('.header-context')).toBeNull();
   expect(document.querySelector('.version')?.textContent).toBe('v0.3.0');
   const footer=document.querySelector('.account')!;
   expect(footer.textContent).toContain('Juan Ramírez');expect(footer.textContent).toContain('doctor@test.example');

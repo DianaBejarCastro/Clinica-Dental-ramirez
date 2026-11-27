@@ -26,7 +26,6 @@ const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit
   if (['/api/admin/clinic/site-images/hero', '/api/admin/clinic/site-images/care'].includes(path)) return Response.json({ title: 'No hay portada.' }, { status: 404 });
   if (path === '/api/admin/clinic/media') return response({items:[],total:0,page:1,pageSize:8,videoUploadAvailable:false});
   if (path.startsWith('/api/admin/clinic/team')) return response([]);
-  if (path.startsWith('/api/admin/clinic/services')) return response([]);
   if (path === '/api/admin/clinic/social-networks') return response([]);
   if (path === '/api/admin/clinic/social-networks') return response([]);
   if (failure?.path === path && failure.method === method) return response({ title: failure.message }, 400);
@@ -84,6 +83,13 @@ beforeEach(() => {
 });
 
 describe('Clínica', () => {
+  it('does not expose retired services controls or request their endpoints', async () => {
+    mount(<ClinicPage />, ['clinic.view', 'clinic.update']);
+    await screen.findByDisplayValue('clinic@example.com');
+    expect(screen.queryByText('Servicios del inicio')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Agregar servicio|Guardar servicio/ })).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/admin/clinic/services'))).toBe(false);
+  });
   it('carga datos institucionales y contactos', async () => {
     mount(<ClinicPage />, ['clinic.view', 'clinic.update']);
     expect(await screen.findByDisplayValue('Clínica RAMÍREZ')).toBeTruthy();

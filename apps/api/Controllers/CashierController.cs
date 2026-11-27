@@ -4,7 +4,7 @@ using ClinicaRamirez.Api.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace ClinicaRamirez.Api.Controllers;
-[ApiController,Authorize,Route("api/cashier"),RequirePermission("payments.view")]
+[ApiController,Authorize(Roles="CASHIER,ADMINISTRATOR,SECRETARY"),Route("api/cashier"),RequirePermission("payments.view")]
 public sealed class CashierController(CashierService service):ControllerBase
 {
     [HttpGet("patients/search")] public Task<CashierPatient[]> Search([FromQuery]string? q,[FromQuery]int limit=10)=>service.Search(q,limit);

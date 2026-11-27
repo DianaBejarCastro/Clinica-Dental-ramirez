@@ -139,7 +139,12 @@ public sealed class TreatmentPlanItem : IClinicalRecord
 public sealed class TreatmentFinancialAccount : IClinicalImmutable
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid TreatmentPlanId { get; set; }
+    public Guid? TreatmentPlanId { get; set; }
+    public Guid? PatientProfileId { get; set; }
+    public Guid? ClinicId { get; set; }
+    public Guid? RecordedByUserId { get; set; }
+    public Guid? IdempotencyKey { get; set; }
+    public string? Concept { get; set; }
     public decimal AgreedTotal { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
@@ -155,5 +160,19 @@ public sealed class TreatmentPayment : IClinicalImmutable
     public string? Reference { get; set; }
     public string? Notes { get; set; }
     public Guid RecordedByUserId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// Append-only adjustments; originals and their authors are never overwritten.
+public sealed class FinancialCorrection : IClinicalImmutable
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid FinancialAccountId { get; set; }
+    public Guid? TreatmentPaymentId { get; set; }
+    public Guid DoctorProfileId { get; set; }
+    public Guid IdempotencyKey { get; set; }
+    public decimal PreviousAmount { get; set; }
+    public decimal CorrectedAmount { get; set; }
+    public string Reason { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

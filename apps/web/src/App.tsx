@@ -1,3 +1,4 @@
+import ChargesPanel from './modules/cashier/ChargesPanel';
 import CompletePatientProfile from './modules/auth/CompletePatientProfile';
 import { patientDestination } from './modules/auth/googleIdentity';
 import PatientBooking from './modules/patient/PatientBooking';
@@ -42,6 +43,7 @@ function Workspace() {
   if(path === '/patient/book') return <Protected>{session?.user.roles.includes('PATIENT')?<PatientBooking key={query} featuredId={new URLSearchParams(query).get('doctor')??''}/>:<section className="card"><p>Esta opción está disponible solo para pacientes.</p><a href="#/inicio">Volver al inicio</a></section>}</Protected>;
   if (path === '/cashier/payments' || path === '/cashier' || !loading && isCashier && !isDoctor && (path === '/' || path === '/login'))
     return <Protected permission="payments.view"><Suspense fallback={<p role="status">Cargando cobros…</p>}><CashierPayments /></Suspense></Protected>;
+  if (path === '/doctor/charges') return <Protected permission="payments.view">{isDoctor ? <AdminLayout path={path} doctorPortal><ChargesPanel doctor /></AdminLayout> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/inventory') return <Protected permission="inventory.view">{isDoctor ? <AdminLayout path={path} doctorPortal><InventoryPage doctor /></AdminLayout> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/patients') return <Protected permission="patients.view">{isDoctor ? <DoctorPatients /> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/patient-history') return <Protected permission="clinical_history.view">{isDoctor ? <ClinicalConsultation key={query} patientId={new URLSearchParams(query).get('patient') || 'invalid'} /> : <p>Acceso restringido</p>}</Protected>;

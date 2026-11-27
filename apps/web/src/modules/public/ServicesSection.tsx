@@ -65,7 +65,7 @@ export function ServicesMarquee({ services }: { services: PublicClinicService[] 
         {Array.from({ length: copies }, (_, repeat) => services.map((service, index) => <article key={`${repeat}-${service.id}`} aria-hidden={repeat > 0 ? true : undefined}
           className={`service-tile service-tile--${Object.hasOwn(serviceVariants, service.visualVariant) ? service.visualVariant : 'TEAL'}`}>
           <span className="service-tile-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-          <h3>{service.name}</h3>{service.shortDescription && <p>{service.shortDescription}</p>}
+          <h3>{service.name}</h3>{service.shortDescription?.trim() && <p>{service.shortDescription}</p>}
         </article>))}
       </div>)}</div>
     </div>

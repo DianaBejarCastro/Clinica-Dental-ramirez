@@ -46,7 +46,7 @@ export default function ClinicLogoUploader({ logo: initialLogo, onChanged }: {
             aria-label="Archivo del logo" aria-describedby={`${id}-help`} disabled={action.busy} onChange={choose} />
           <div className="actions">
             <button type="button" className="secondary" disabled={action.busy} onClick={() => input.current?.click()}>{logo ? 'Cambiar logo' : 'Subir logo'}</button>
-            {file && <><button type="button" disabled={action.busy || imageFailed} onClick={() => {
+            {file && <><button className="primary-action" type="button" disabled={action.busy || imageFailed} onClick={() => {
               if (!file || !can('clinic.update')) return;
               void action.run(async () => { const data = new FormData(); data.append('file', file); updated(await api<ClinicLogoMetadata>('/api/admin/clinic/logo', 'PUT', data)); }, 'Logo guardado.');
             }}>{action.busy ? 'Guardando…' : 'Guardar logo'}</button>

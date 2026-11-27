@@ -1,0 +1,15 @@
+.radiographs-panel { min-width: 0; }
+.radiograph-upload summary { cursor: pointer; color: var(--color-primary); font-weight: 600; padding: .75rem 0; }
+.radiograph-studies { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.radiograph-study { padding-top: 1rem; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.radiograph-files { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 1rem; }
+.radiograph-file { display: grid; align-content: start; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); }
+.radiograph-file small { color: var(--color-muted); }
+.radiograph-preview { display: block; width: 100%; max-height: 300px; object-fit: contain; background: #102028; border-radius: var(--radius-sm); }
+.radiograph-file .actions { flex-wrap: wrap; }
+.radiograph-text { white-space: pre-wrap; }
+.radiograph-zoom-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.radiograph-zoom-controls label { flex: 1 1 180px; }
+.radiograph-zoom-viewport { width: 100%; height: min(60svh,600px); overflow: auto; background: #102028; }
+.media-dialog .radiograph-zoom-viewport img { display: block; max-width: none; max-height: none; height: auto; object-fit: contain; }
+@media(max-width:650px) { .radiograph-file { padding: .75rem; } .radiograph-file .actions button { flex: 1 1 140px; min-height: 44px; } }

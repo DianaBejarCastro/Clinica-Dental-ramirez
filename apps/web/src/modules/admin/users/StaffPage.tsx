@@ -33,8 +33,8 @@ export default function StaffPage({ kind }: { kind: keyof typeof staffScreens })
     try { const saved = await api<User>(`/api/admin/${kind}`, 'POST', data); if (canManagePhotos && photo !== undefined) setPhotoWarning(await persistProfilePhoto(saved.id, photo)); setCreating(false); setRevision(r => r + 1); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
-  return <><PageTitle title={screen.title} description="Identidad y cuenta de acceso. Los roles adicionales se administran desde Usuarios.">
-    {can('users.create') && can('roles.assign_permissions') && <button onClick={() => setCreating(true)}>Crear {screen.singular}</button>}
+  return <><PageTitle page={`/${kind}`}>
+    {can('users.create') && can('roles.assign_permissions') && <button className="primary-action" onClick={() => setCreating(true)}>Crear {screen.singular}</button>}
   </PageTitle><Feedback error={error} /><Feedback error={photoWarning} />
     {creating && <section className="card"><h2>Crear {screen.singular}</h2><form className="editor" onSubmit={save}>
       <StaffIdentityFields creation />{canManagePhotos && <ProfilePhotoField onChange={setPhoto} disabled={busy} />}<FormActions busy={busy} label={`Guardar ${screen.singular}`} cancel={() => setCreating(false)} />

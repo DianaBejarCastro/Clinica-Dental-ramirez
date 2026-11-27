@@ -20,6 +20,17 @@ public sealed class ChartingAccess(AppDbContext db, IdentitySupport support)
         if (!await db.Appointments.AnyAsync(x => x.PatientId == patient && x.DoctorId == doctor)) throw new ApiException(404, "Paciente no disponible para tu atención.");
         return doctor;
     }
+    // Read-only clinical collaboration. Financial access retains Patient() and its direct relationship.
+    public async Task<Guid> SharedPatient(Guid patient) {
+        var doctor = await Doctor();
+        // Current application has one configured clinic. Fail closed if tenant partitioning is introduced.
+        if (await db.Clinics.CountAsync() != 1) throw new ApiException(403, "Se requiere un contexto de clínica inequívoco.");
+        if (!await db.Appointments.AnyAsync(a => a.PatientId == patient &&
+            db.DoctorCenters.Any(dc => dc.DoctorId == doctor && dc.IsActive && dc.Center.IsActive &&
+                db.Centers.Any(c => c.Id == a.CenterId && c.ClinicId == dc.Center.ClinicId))))
+            throw new ApiException(404, "Historia no disponible en tu clínica.");
+        return doctor;
+    }
     public async Task Encounter(Guid? encounter, Guid patient, Guid doctor) {
         if (encounter.HasValue && !await db.Set<ClinicalEncounter>().AnyAsync(x => x.Id == encounter && x.PatientProfileId == patient && x.DoctorProfileId == doctor))
             throw new ApiException(404, "Consulta no disponible para este paciente y doctor.");

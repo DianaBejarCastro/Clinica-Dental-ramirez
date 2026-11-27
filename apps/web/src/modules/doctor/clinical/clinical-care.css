@@ -84,3 +84,25 @@
 .clinical-alert-history time { font-weight: 600; color: var(--color-primary); }
 .clinical-alert-history small { color: var(--color-muted); }
 @media(max-width: 900px) { .clinical-alerts-grid { grid-template-columns: 1fr; } }
+
+.clinical-document { min-width: 0; }
+.clinical-document-meta { color: var(--color-muted); font-size: .875rem; }
+.clinical-document-section { margin-top: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; }
+.clinical-document-section > summary { padding: 1rem; cursor: pointer; font-weight: 600; background: var(--color-primary-soft); border-radius: inherit; }
+.clinical-document-section > p, .clinical-document-plan, .clinical-document-lines { margin: 1rem; }
+.clinical-document-plan + .clinical-document-plan { border-top: 1px solid var(--color-border); padding-top: 1rem; }
+.clinical-document-plan h3 { margin-bottom: .5rem; }
+.clinical-document-table { max-width: 100%; overflow-x: auto; }
+.clinical-document-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.clinical-document-table caption { text-align: left; padding: .5rem 0; color: var(--color-muted); font-size: .875rem; }
+.clinical-document-table th, .clinical-document-table td { padding: .75rem; vertical-align: top; border-bottom: 1px solid var(--color-border); min-width: 6rem; }
+.clinical-document-table thead { background: var(--color-bg); }
+.clinical-document-table th[scope="row"] { min-width: 12rem; font-weight: 600; }
+.clinical-document-description { font-weight: 400; white-space: pre-wrap; margin: .5rem 0 0; }
+.clinical-document-lines p { white-space: pre-wrap; overflow-wrap: anywhere; padding-bottom: .75rem; border-bottom: 1px solid var(--color-border); }
+.clinical-document-lines p:last-child { border-bottom: 0; padding-bottom: 0; }
+.clinical-document-section > summary:focus-visible, .clinical-document-table:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+@media(max-width: 650px) {
+  .clinical-document-section > summary { padding: .75rem; }
+  .clinical-document-section > p, .clinical-document-plan, .clinical-document-lines { margin: .75rem; }
+}

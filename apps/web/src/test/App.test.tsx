@@ -21,7 +21,7 @@ it('login conserva R al fallar el logo y permite iniciar sesión', async () => {
   await u.type(screen.getByLabelText('Email'), user.email);
   await u.type(screen.getByLabelText('Contraseña'), 'valid-test-password');
   await u.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
-  expect(await screen.findByText('Hola, Ana.')).toBeTruthy();
+  expect(await screen.findByRole('heading', {name:'Resumen',level:1})).toBeTruthy();
 });
 let authenticated = false;
 let loginFails = false;
@@ -36,7 +36,7 @@ const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit
 beforeEach(() => { setSession(null); authenticated = false; loginFails = false; window.location.hash = '/'; fetchMock.mockClear(); vi.stubGlobal('fetch', fetchMock); });
 it('renderiza login sin sesión', async () => { render(<App />); expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeTruthy(); expect(screen.getByLabelText('Email')).toBeTruthy(); });
 it('muestra error de login', async () => { loginFails = true; render(<App />); const u = userEvent.setup(); await u.type(await screen.findByLabelText('Email'), user.email); await u.type(screen.getByLabelText('Contraseña'), 'incorrecta'); await u.click(screen.getByRole('button', { name: 'Iniciar sesión' })); expect((await screen.findByRole('alert')).textContent).toContain('Credenciales incorrectas'); });
-it('login correcto abre resumen', async () => { render(<App />); const u = userEvent.setup(); await u.type(await screen.findByLabelText('Email'), user.email); await u.type(screen.getByLabelText('Contraseña'), 'valid-test-password'); await u.click(screen.getByRole('button', { name: 'Iniciar sesión' })); expect(await screen.findByText('Hola, Ana.')).toBeTruthy(); expect(localStorage.length).toBe(0); });
+it('login correcto abre resumen', async () => { render(<App />); const u = userEvent.setup(); await u.type(await screen.findByLabelText('Email'), user.email); await u.type(screen.getByLabelText('Contraseña'), 'valid-test-password'); await u.click(screen.getByRole('button', { name: 'Iniciar sesión' })); expect(await screen.findByRole('heading', {name:'Resumen',level:1})).toBeTruthy(); expect(localStorage.length).toBe(0); });
 it('protege ruta de usuarios sin sesión', async () => { window.location.hash = '/users'; render(<App />); expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeTruthy(); expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/admin/users'))).toBe(false); });
 it('lista usuarios con sesión restaurada', async () => { authenticated = true; window.location.hash = '/users'; render(<App />); expect(await screen.findByText('Ana Prueba')).toBeTruthy(); expect(screen.getByText('1 usuarios · Página 1')).toBeTruthy(); });
 it('lista roles', async () => { authenticated = true; window.location.hash = '/roles'; render(<App />); expect(await screen.findByText('Administrador')).toBeTruthy(); });

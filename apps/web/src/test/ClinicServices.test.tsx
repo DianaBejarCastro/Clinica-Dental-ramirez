@@ -1,26 +1,14 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ClinicServices from '../modules/admin/clinic/ClinicServices';
 import ServicesSection, { ServicesMarquee } from '../modules/public/ServicesSection';
-import type { ClinicService } from '../modules/clinicServices';
+import type { PublicClinicService } from '../modules/clinicServices';
 
-const api = vi.hoisted(() => vi.fn());
-const permission = vi.hoisted(() => ({ edit: true }));
-vi.mock('../services/api', () => ({ api, apiUrl: (path: string) => path }));
-vi.mock('../modules/admin/shared', async importOriginal => ({ ...await importOriginal<object>(), usePermissions: () => () => permission.edit }));
-vi.mock('../modules/admin/deletion/ProtectedDeleteButton', () => ({ default: () => <button>Eliminar protegido</button> }));
-const item: ClinicService = { id: 'one', name: 'Atención de prueba', shortDescription: 'Descripción breve', visualVariant: 'TEAL', displayOrder: 1, isActive: true, isPublic: true, specialtyId: null };
-let rows: ClinicService[], reduced: boolean, frames: Map<number, FrameRequestCallback>, next: number;
+vi.mock('../services/api', () => ({ apiUrl: (path: string) => path }));
+const item: PublicClinicService = { id: 'one', name: 'Atención de prueba', shortDescription: 'Descripción breve', visualVariant: 'TEAL' };
+let rows: PublicClinicService[], reduced: boolean, frames: Map<number, FrameRequestCallback>, next: number;
 beforeEach(() => {
-  rows = [{ ...item }]; reduced = false; permission.edit = true; frames = new Map(); next = 0;
-  api.mockReset().mockImplementation(async (path: string, method = 'GET', body?: Partial<ClinicService>) => {
-    if (path.endsWith('/specialties')) return [];
-    if (method === 'POST') { const created = { ...item, ...body, id: 'new' }; rows.push(created); return created; }
-    if (method === 'PUT') { rows[0] = { ...rows[0], ...body }; return rows[0]; }
-    if (method === 'PATCH') { rows[0] = { ...rows[0], ...body }; return; }
-    return [...rows];
-  });
+  rows = [{ ...item }]; reduced = false; frames = new Map(); next = 0;
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => rows })));
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.set(++next, fn); return next; });
@@ -32,32 +20,6 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function tick(time: number) { act(() => { const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(fn => fn(time)); }); }
-it('lists services, order and controlled visual variants', async () => {
-  render(<ClinicServices />); expect(await screen.findByText(item.name)).toBeTruthy(); expect(screen.getByText(/Orden: 1/)).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', { name: 'Editar' })); expect(screen.getByLabelText('Color / estilo').querySelectorAll('option')).toHaveLength(6);
-});
-it('creates with public, active, order and optional specialty', async () => {
-  rows = []; render(<ClinicServices />); await screen.findByText('No hay servicios configurados.');
-  const u = userEvent.setup(); await u.click(screen.getByText('+ Agregar servicio')); await u.type(screen.getByLabelText('Nombre'), 'Nuevo servicio');
-  await u.selectOptions(screen.getByLabelText('Color / estilo'), 'NAVY'); await u.click(screen.getByText('Guardar servicio'));
-  await waitFor(() => expect(api).toHaveBeenCalledWith('/api/admin/clinic/services', 'POST', expect.objectContaining({ name: 'Nuevo servicio', visualVariant: 'NAVY', isActive: true, isPublic: true, specialtyId: null })));
-});
-it('edits and deactivates', async () => {
-  render(<ClinicServices />); await screen.findByText(item.name); const u = userEvent.setup();
-  await u.click(screen.getByText('Editar')); await u.clear(screen.getByLabelText('Nombre')); await u.type(screen.getByLabelText('Nombre'), 'Editado'); await u.click(screen.getByText('Guardar servicio'));
-  await screen.findByText('Editado'); await u.click(screen.getByText('Desactivar')); await screen.findByText('Activar');
-  expect(api).toHaveBeenCalledWith('/api/admin/clinic/services/one/status', 'PATCH', { isActive: false });
-});
-it('requires a name and rejects whitespace', async () => {
-  render(<ClinicServices />); await screen.findByText(item.name); await userEvent.click(screen.getByText('+ Agregar servicio'));
-  expect((screen.getByLabelText('Nombre') as HTMLInputElement).required).toBe(true);
-  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: '   ' } }); fireEvent.submit(screen.getByRole('form'));
-  await screen.findByText('Escribe el nombre del servicio.'); expect(api.mock.calls.some(x => x[1] === 'POST')).toBe(false);
-});
-it('preserves read-only permissions', async () => {
-  permission.edit = false; render(<ClinicServices />); await screen.findByText(item.name);
-  expect(screen.queryByText('+ Agregar servicio')).toBeNull(); expect(screen.queryByText('Editar')).toBeNull();
-});
 it('loads public services once and hides an empty section', async () => {
   rows = []; const { container } = render(<ServicesSection />); await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1)); expect(container.innerHTML).toBe('');
 });
@@ -92,4 +54,14 @@ it('reduced motion disables autoplay but preserves keyboard exploration', () => 
 it('many services retain API order and accessible numbering is not repeated', () => {
   const list = Array.from({ length: 10 }, (_, i) => ({ ...item, id: String(i), name: `Servicio ${i}` }));
   render(<ServicesMarquee services={list} />); expect(screen.getAllByRole('heading').map(x => x.textContent)).toEqual(list.map(x => x.name));
+});
+
+it('renders real specialty descriptions and omits missing descriptions without placeholder text', () => {
+  const list = [item, { ...item, id: 'missing', name: 'Without description', shortDescription: null }, { ...item, id: 'empty', name: 'Empty description', shortDescription: '' }, { ...item, id: 'blank', name: 'Solo espacios', shortDescription: '  ' }];
+  render(<ServicesMarquee services={list} />);
+  const cards = screen.getAllByRole('article');
+  expect(cards).toHaveLength(4);
+  expect(cards[0].querySelector('p')?.textContent).toBe(item.shortDescription);
+  cards.slice(1).forEach(card => expect(card.querySelector('p')).toBeNull());
+  expect(screen.getAllByRole('heading').map(x => x.textContent)).toEqual(list.map(x => x.name));
 });

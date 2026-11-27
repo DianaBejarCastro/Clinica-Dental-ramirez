@@ -1,4 +1,3 @@
-import SidebarClinicName from './SidebarClinicName';
 import SidebarNavigation from './SidebarNavigation';
 import ClinicLogo from '../modules/admin/clinic/ClinicLogo';
 import { cashierNavigation, doctorNavigation, navigationGroups, overview } from './navigation';
@@ -9,14 +8,10 @@ import DecorativeAquaWaves from '../components/DecorativeAquaWaves';
 export default function AdminLayout({ children, path, doctorPortal = false, cashierPortal = false }: { children: ReactNode; path: string; doctorPortal?: boolean; cashierPortal?: boolean }) {
   const { session } = useAuth(); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const navigation = cashierPortal ? cashierNavigation : doctorPortal ? doctorNavigation : { items: [overview], groups: navigationGroups };
-  const group = navigation.groups.find(group => group.items.some(item => item.route === path));
-  const item = navigation.items.find(item => item.route === path) ?? group?.items.find(item => item.route === path);
-  const context = item && (!item.permission || session?.user.permissions.includes(item.permission))
-    ? item.label : path === '/' ? overview.label : 'Gestión de la clínica';
   return <div className="shell">
     <aside>
       <DecorativeAquaWaves className="dashboard-sidebar-waves" />
-      <div className="brand"><ClinicLogo /><SidebarClinicName /></div>
+      <div className="brand"><ClinicLogo /></div>
       <p className="eyebrow">ESPACIO DE TRABAJO</p>
       <SidebarNavigation path={path} permissions={session?.user.permissions ?? []} navigation={navigation} />
       <div className="account"><strong>{doctorPortal ? `${session?.user.firstName ?? ''} ${session?.user.lastName ?? ''}` : session?.user.firstName}</strong><small>{session?.user.email}</small>
@@ -30,7 +25,7 @@ export default function AdminLayout({ children, path, doctorPortal = false, cash
       </div>
     </aside>
     <main className="workspace">
-      <header><div className="header-context"><small>Clínica Dental RAMÍREZ</small><strong>{context}</strong></div>
+      <header className="workspace-account-bar">
         <div className="header-account"><span>{session?.user.firstName}</span><span className="version">v0.3.0</span></div>
       </header>
       <div className="workspace-content">{children}</div>

@@ -48,8 +48,8 @@ export default function PatientsPage() {
     }, '');
   }
   return <>
-    <PageTitle title="Pacientes" description="Datos del paciente clínico. La cuenta de acceso es opcional.">
-      {can('patients.create') && <button disabled={action.busy} onClick={() => { setEditing('new'); setCreateAccount(false); setAccountPatient(null); }}>Crear paciente</button>}
+    <PageTitle page="/patients">
+      {can('patients.create') && <button className="primary-action" disabled={action.busy} onClick={() => { setEditing('new'); setCreateAccount(false); setAccountPatient(null); }}>Crear paciente</button>}
     </PageTitle>
     <Feedback {...action} />
     {editing && maySave && <section className="card">

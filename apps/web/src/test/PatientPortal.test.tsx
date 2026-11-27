@@ -23,7 +23,7 @@ it('summary exposes only patient navigation and real financial totals',async()=>
  expect(within(navigation).getAllByRole('link').every(link=>Boolean(link.querySelector('.sidebar-item-icon')))).toBe(true);
  expect(container.querySelector('.patient-sidebar-waves')?.getAttribute('aria-hidden')).toBe('true');
  expect(within(navigation).getByRole('link',{name:'Resumen'}).getAttribute('aria-current')).toBe('page');
- expect(screen.getByText('Clínica de prueba')).toBeTruthy();expect(screen.getByText('Total pagado')).toBeTruthy();expect(screen.getByText('Tratamientos con saldo pendiente')).toBeTruthy();expect(screen.getAllByText('Doctor Uno')).toHaveLength(2);expect(screen.getByText('REC-1',{exact:false})).toBeTruthy();
+ expect(screen.queryByText('Clínica de prueba')).toBeNull();expect(screen.getByRole('heading',{level:1,name:'Mi cuenta'})).toBeTruthy();expect(screen.getByText('Total pagado')).toBeTruthy();expect(screen.getByText('Tratamientos con saldo pendiente')).toBeTruthy();expect(screen.getAllByText('Doctor Uno')).toHaveLength(2);expect(screen.getByText('REC-1',{exact:false})).toBeTruthy();
  expect(document.body.textContent).not.toContain('internal-');expect(screen.queryByText('Administración')).toBeNull();expect(requests).toEqual(['/api/patient/dashboard']);
 });
 it('summary has explicit empty states',async()=>{empty=true;render(<PatientDashboard/>);expect(await screen.findByText('No tienes próximas citas.')).toBeTruthy();expect(screen.getByText('Todavía no tienes pagos registrados.')).toBeTruthy();expect(screen.getByText('Todavía no tienes citas anteriores.')).toBeTruthy();});
@@ -47,7 +47,7 @@ it('keeps optional workspace navigation inside the menu and logout outside it',a
  await screen.findByRole('heading',{name:'Diana Bejar'});
  const nav=screen.getByRole('navigation',{name:'Portal del paciente'});
  expect(within(nav).getByRole('link',{name:'Espacio de trabajo'}).getAttribute('href')).toBe('#/');
- const footer=container.querySelector('.patient-sidebar-user')!;
+ const footer=container.querySelector<HTMLElement>('.patient-sidebar-user')!;
  expect(footer.parentElement).toBe(container.querySelector('aside'));
  expect(nav.contains(footer)).toBe(false);
  expect(within(footer).getByRole('button',{name:'Cerrar sesi\u00f3n'})).toBeTruthy();

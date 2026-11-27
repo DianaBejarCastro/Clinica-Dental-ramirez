@@ -35,6 +35,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     private void PrepareClinicalCare()
     {
         ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<ClinicaRamirez.Api.Domain.ClinicalCare.RadiographStudy>())
+        {
+            if (entry.State == EntityState.Modified &&
+                ((string?)entry.OriginalValues["Status"] != "PENDING" ||
+                 entry.Properties.Any(p => p.IsModified && p.Metadata.Name != "Status") ||
+                 entry.Entity.Status is not ("READY" or "CLEANED")))
+                throw new InvalidOperationException("Los estudios radiográficos son inmutables.");
+        }
+
         foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is ClinicaRamirez.Api.Domain.ClinicalCare.IClinicalRecord))
         {
             if (entry.State == EntityState.Deleted || entry.Entity is ClinicaRamirez.Api.Domain.ClinicalCare.IClinicalImmutable && entry.State == EntityState.Modified)
@@ -59,6 +68,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.ConfigureDentalAssistants();
         b.ConfigureAppointments();
         b.ConfigureClinicalCare();
+        b.ConfigureRadiographs();
         b.ConfigureDentalCharting();
         b.ConfigureInventory();
         b.Entity<User>(e => {

@@ -29,7 +29,7 @@ function SocialLogoEditor({ item, onSaved }: { item: SocialNetwork; onSaved: (it
       setFile(chosen);
     }} /></label>
     {file && <p>{file.name} · {file.type} · {(file.size / 1024).toFixed(1)} KB</p>}
-    <div className="actions">{file && <><button type="button" disabled={action.busy} onClick={() => void action.run(async () => {
+    <div className="actions">{file && <><button className="primary-action" type="button" disabled={action.busy} onClick={() => void action.run(async () => {
       const form = new FormData(); form.append('file', file); onSaved(await api<SocialNetwork>(`${root}/${item.id}/logo`, 'PUT', form)); setFile(null);
     }, 'Logo guardado.')}>Guardar logo de red social</button><button type="button" className="secondary" disabled={action.busy} onClick={() => setFile(null)}>Descartar imagen</button></>}
     {item.hasLogo && <button type="button" className="secondary" disabled={action.busy} onClick={() => void action.run(async () => {
@@ -53,7 +53,7 @@ export default function ClinicSocialNetworks() {
     void action.run(async () => saved(await api<SocialNetwork>(editor === 'new' ? root : `${root}/${editor!.id}`, editor === 'new' ? 'POST' : 'PUT', body)), 'Red social guardada.');
   }
   return <section className="card" aria-labelledby={title}><div className="page-title"><h2 id={title}>Redes sociales</h2>
-    {can('clinic.update') && <button type="button" disabled={action.busy || loading} onClick={() => setEditor('new')}>+ Agregar red social</button>}</div>
+    {can('clinic.update') && <button className="primary-action" type="button" disabled={action.busy || loading} onClick={() => setEditor('new')}>+ Agregar red social</button>}</div>
     <Feedback {...action} />{loading ? <p role="status">Cargando redes sociales…</p> : <>
       {!items.length && !action.error && <p className="muted">Todavía no hay redes sociales registradas.</p>}
       <ul className="social-network-list">{ordered.map(item => <li key={item.id}>
@@ -74,7 +74,7 @@ export default function ClinicSocialNetworks() {
         <label>URL<input name="url" type="url" required maxLength={1000} defaultValue={editor === 'new' ? '' : editor.url} disabled={action.busy} /></label>
         <label>Orden de visualización<input name="displayOrder" type="number" min={0} step={1} required defaultValue={editor === 'new' ? 0 : editor.displayOrder} disabled={action.busy} /></label>
         <label><input name="isActive" type="checkbox" defaultChecked={editor === 'new' || editor.isActive} disabled={action.busy} />Activa</label></div>
-        <div className="actions"><button disabled={action.busy}>Guardar red social</button><button type="button" className="secondary" disabled={action.busy} onClick={() => setEditor(null)}>Cerrar edición</button></div>
+        <div className="actions"><button className="primary-action" disabled={action.busy}>Guardar red social</button><button type="button" className="secondary" disabled={action.busy} onClick={() => setEditor(null)}>Cerrar edición</button></div>
       </form>
       {editor === 'new' ? <p className="muted">Guarda los datos básicos para agregar un logo opcional.</p> : <SocialLogoEditor key={editor.id} item={editor} onSaved={saved} />}
     </div>}

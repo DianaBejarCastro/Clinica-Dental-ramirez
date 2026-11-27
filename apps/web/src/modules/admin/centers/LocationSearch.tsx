@@ -23,7 +23,7 @@ export default function LocationSearch({ onSelect }: { onSelect: (latitude: numb
     <div className="location-search-controls"><label htmlFor={id}>Buscar ubicación<input ref={input} id={id} type="search" maxLength={250} value={query}
       aria-describedby={`${id}-help`} aria-controls={`${id}-results`} onChange={event => { generation.current++; setQuery(event.target.value); setResults(null); setError(''); }}
       onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); void search(); } }} /></label>
-      <button type="button" disabled={busy} onClick={() => void search()}>Buscar</button></div>
+      <button className="primary-action" type="button" disabled={busy} onClick={() => void search()}>Buscar</button></div>
     <p className="muted" id={`${id}-help`}>Busca la dirección de la sucursal. Se consulta OpenStreetMap; no incluyas datos personales o confidenciales.</p>
     <p className="muted">Si la búsqueda no encuentra la dirección, haz clic directamente en el mapa.</p>
     {busy && <p role="status">Buscando ubicación…</p>}

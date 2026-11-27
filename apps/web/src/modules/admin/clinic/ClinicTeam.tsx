@@ -13,7 +13,7 @@ function DoctorIdentity({ doctor }: { doctor: Doctor }) {
 function PhotoEditor({ doctor, close, saved }: { doctor: Doctor; close: () => void; saved: () => Promise<void> }) {
   const [photo, setPhoto] = useState<Blob | null | undefined>(); const action = useAction();
   return <div className="clinic-team-photo"><ProfilePhotoField userId={doctor.userId} onChange={setPhoto} disabled={action.busy} /><Feedback {...action} />
-    <div className="actions"><button disabled={action.busy || photo === undefined} onClick={() => void action.run(async () => {
+    <div className="actions"><button className="primary-action" disabled={action.busy || photo === undefined} onClick={() => void action.run(async () => {
       const error = await persistProfilePhoto(doctor.userId, photo); if (error) throw new Error('No se pudo guardar la foto. Inténtalo de nuevo.');
       await saved(); close();
     })}>Guardar foto</button><button className="secondary" disabled={action.busy} onClick={close}>Cancelar foto</button></div>
@@ -31,9 +31,9 @@ export default function ClinicTeam() {
   return <section className="card clinic-team" aria-labelledby="clinic-team-title"><h2 id="clinic-team-title">Equipo del inicio</h2>
     <p className="muted">Selecciona los profesionales que se mostrarán en la sección pública «Nuestro equipo».</p><Feedback {...action} />
     {loading ? <p role="status">Cargando profesionales…</p> : <>
-      {can('clinic.update') && <button type="button" onClick={() => setChoosing(!choosing)} aria-expanded={choosing}>+ Agregar profesional</button>}
+      {can('clinic.update') && <button className="primary-action" type="button" onClick={() => setChoosing(!choosing)} aria-expanded={choosing}>+ Agregar profesional</button>}
       {choosing && <div className="clinic-team-options" aria-label="Profesionales disponibles">{!available.length && <p>No hay otros doctores activos asignados a esta clínica.</p>}
-        {available.map(doctor => <article key={doctor.doctorProfileId}><DoctorIdentity doctor={doctor} /><button disabled={action.busy} aria-label={`Agregar a ${doctor.firstName} ${doctor.lastName}`} onClick={() => void action.run(async () => {
+        {available.map(doctor => <article key={doctor.doctorProfileId}><DoctorIdentity doctor={doctor} /><button className="primary-action" disabled={action.busy} aria-label={`Agregar a ${doctor.firstName} ${doctor.lastName}`} onClick={() => void action.run(async () => {
           await api(root, 'POST', { doctorProfileId: doctor.doctorProfileId, displayOrder: selected.length ? Math.max(...selected.map(x => x.displayOrder)) + 1 : 0 }); await reload();
         })}>Agregar al inicio</button></article>)}</div>}
       {!selected.length && !action.error && <p>No hay profesionales seleccionados para el inicio.</p>}

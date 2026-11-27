@@ -19,12 +19,13 @@ public sealed class DoctorPatientsController(AppDbContext db, ChartingAccess acc
         [FromQuery] int pageSize = 20, CancellationToken ct = default)
     {
         var doctor = await access.Doctor();
+        if (await db.Clinics.CountAsync(ct) != 1) throw new ApiException(403,"Contexto de clinica no disponible.");
         if (q?.Length > 200 || page < 1 || pageSize < 1 || pageSize > 100 || (long)(page - 1) * pageSize > int.MaxValue)
             throw new ApiException(400, "Búsqueda o paginación inválida.");
         // A clinical encounter always belongs to an appointment. EXISTS preserves one row per patient.
         // The same relationship is enforced by ChartingAccess for dental history.
         var query = db.PatientProfiles.AsNoTracking().Where(p => p.IsActive && p.User.IsActive
-            && db.Appointments.Any(a => a.PatientId == p.Id && a.DoctorId == doctor));
+            && db.Appointments.Any(a => a.PatientId == p.Id && db.DoctorCenters.Any(dc => dc.DoctorId == doctor && dc.IsActive && dc.Center.IsActive && db.Centers.Any(c => c.Id == a.CenterId && c.ClinicId == dc.Center.ClinicId))));
         foreach (var word in (q ?? "").Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             var token = word;
@@ -45,10 +46,18 @@ public sealed class DoctorPatientsController(AppDbContext db, ChartingAccess acc
     {
         // Historical access remains available for inactive patients already attended by this doctor,
         // as in the existing appointment and charting history endpoints. No write is performed here.
-        var doctor = await access.Patient(patientId);
-        var appointment = await db.Appointments.AsNoTracking().Where(a => a.PatientId == patientId && a.DoctorId == doctor)
+        var doctor = await access.SharedPatient(patientId);
+        var appointment = await db.Appointments.AsNoTracking().Where(a => a.PatientId == patientId && db.DoctorCenters.Any(dc => dc.DoctorId == doctor && dc.IsActive && dc.Center.IsActive && db.Centers.Any(c => c.Id == a.CenterId && c.ClinicId == dc.Center.ClinicId)))
             .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.StartTime).ThenBy(a => a.Id)
             .Select(a => a.Id).FirstAsync(ct);
-        return Ok(await clinical.Get(appointment));
+        return Ok(await clinical.Get(appointment, sharedRead: true));
     }
+    [HttpGet("{patientId:guid}/history"), RequirePermission("clinical_history.view")]
+    public async Task<ActionResult<ClinicalHistory>> SharedTimeline(Guid patientId, CancellationToken ct)
+    {
+        await access.SharedPatient(patientId);
+        var appointment=await db.Appointments.AsNoTracking().Where(x=>x.PatientId==patientId).OrderByDescending(x=>x.AppointmentDate).ThenBy(x=>x.Id).Select(x=>x.Id).FirstAsync(ct);
+        return Ok(await clinical.History(appointment,sharedRead:true));
+    }
+
 }

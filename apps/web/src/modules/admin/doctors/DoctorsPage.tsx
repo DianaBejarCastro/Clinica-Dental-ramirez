@@ -42,7 +42,7 @@ export default function DoctorsPage() {
   async function showDetail(doctor: Doctor) {
     await action.run(async () => { const full = await api<Doctor>(`/api/admin/doctors/${doctor.id}`); const blocks = can('schedules.view') ? await api<DoctorSchedule[]>(`/api/admin/doctors/${doctor.id}/schedules`) : []; setDetail(full); setSchedules(blocks); setAssignment(null); setEditing(null); }, '');
   }
-  return <><PageTitle title="Doctores" description="Perfiles profesionales, especialidades y sedes de trabajo.">{can('doctors.create') && <div className="actions"><button onClick={create}>Crear doctor</button><button className="secondary" onClick={() => { setEditing(null); setDetail(null); setAssignment(null); setCreatingAssistant(true); }}>Crear asistente dental</button></div>}</PageTitle><Feedback {...action} /><Feedback error={photoWarning} />
+  return <><PageTitle page="/doctors">{can('doctors.create') && <div className="actions"><button className="primary-action" onClick={create}>Crear doctor</button><button className="secondary" onClick={() => { setEditing(null); setDetail(null); setAssignment(null); setCreatingAssistant(true); }}>Crear asistente dental</button></div>}</PageTitle><Feedback {...action} /><Feedback error={photoWarning} />
     {editing && <section className="card"><h2>{edit ? `Editar perfil de ${edit.user.firstName}` : 'Nuevo doctor'}</h2><form className="editor" key={edit?.id ?? 'new'} onSubmit={save}>
       <h3 className="full-width">Datos personales</h3><Fields fields={personalFields} value={edit ? { ...edit, firstName: edit.user.firstName, lastName: edit.user.lastName } : {}} />
       {!edit && <><h3 className="full-width">Cuenta de acceso</h3><Fields fields={accountFields} />

@@ -1,0 +1,38 @@
+# Opt-in LOCAL overlay: docker compose -f docker-compose.yml -f docker-compose.radiographs.yml ...
+# Credentials are supplied by the caller, never committed. No automatic bucket provisioning.
+services:
+  minio:
+    image: ${MINIO_IMAGE:?Supply an approved pinned MinIO image tag or digest}
+    command: ["server", "/data", "--console-address", ":9001", "--certs-dir", "/certs"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Supply the local MinIO administrator}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Supply the local MinIO administrator password}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+      - type: bind
+        source: ${MINIO_CERTS_DIR:?Supply an absolute directory containing public.crt and private.key}
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: false
+
+  api:
+    environment:
+      RadiographStorage__Endpoint: minio:9000
+      RadiographStorage__Bucket: ${RadiographStorage__Bucket:?Supply the private radiograph bucket name}
+      RadiographStorage__AccessKey: ${RadiographStorage__AccessKey:?Supply a restricted application access key}
+      RadiographStorage__SecretKey: ${RadiographStorage__SecretKey:?Supply a restricted application secret key}
+      SSL_CERT_FILE: /run/radiograph-trust/ca-bundle.pem
+    volumes:
+      - type: bind
+        source: ${MINIO_CA_BUNDLE:?Supply an absolute PEM bundle with system roots plus the local MinIO CA}
+        target: /run/radiograph-trust/ca-bundle.pem
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  minio_data:

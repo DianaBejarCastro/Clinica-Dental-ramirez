@@ -1,3 +1,5 @@
+import { pageTitles } from '../../layouts/pageTitles';
+import { SidebarItemIcon } from '../../layouts/SidebarNavigation';
 import IdentityDocumentFields, { documentData } from '../../components/IdentityDocumentFields';
 import { localToday } from '../patient/PatientFields';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -21,8 +23,9 @@ export function useAction() {
 export function Feedback({ error, success }: { error?: string; success?: string }) {
   return <>{error && <p role="alert" className="error">{error}</p>}{success && <p role="status" className="success">{success}</p>}</>;
 }
-export function PageTitle({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
-  return <div className="title-row"><div><h1>{title}</h1><p className="muted">{description}</p></div>{children}</div>;
+export function PageTitle({ page, title, description, children }: { page?: string; title?: string; description?: string; children?: ReactNode }) {
+  const context = page ? pageTitles[page] : undefined;
+  return <div className="title-row dashboard-page-title"><div className="dashboard-page-title-main"><span className="dashboard-page-title-icon" aria-hidden="true"><SidebarItemIcon route={context?.icon ?? '/'} /></span><div><h1>{title ?? context?.title}</h1><p className="muted">{description ?? context?.description}</p></div></div>{children && <div className="dashboard-page-title-actions">{children}</div>}</div>;
 }
 export function StateBadge({ active }: { active: boolean }) {
   return <span className={`badge ${active ? 'active' : 'inactive'}`}>{active ? 'Activo' : 'Inactivo'}</span>;
@@ -40,6 +43,6 @@ export function readFields(event: FormEvent<HTMLFormElement>, fields: FieldSpec[
   })) };
 }
 export function FormActions({ busy, label, cancel }: { busy: boolean; label: string; cancel?: () => void }) {
-  return <div className="actions"><button disabled={busy}>{busy ? 'Guardando…' : label}</button>{cancel && <button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancelar</button>}</div>;
+  return <div className="actions"><button className="primary-action" disabled={busy}>{busy ? 'Guardando…' : label}</button>{cancel && <button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancelar</button>}</div>;
 }
 export function toggleId(ids: string[], id: string, checked: boolean) { return checked ? [...ids, id] : ids.filter(item => item !== id); }

@@ -46,7 +46,7 @@ export default function ClinicCoverUploader({ purpose = 'hero' }: { purpose?: 'h
         <label>Punto focal horizontal<input type="range" min="0" max="1" step="0.01" value={focal.x} disabled={action.busy} onChange={e => setFocal(f => ({ ...f, x: Number(e.target.value) }))} /></label>
         <label>Punto focal vertical<input type="range" min="0" max="1" step="0.01" value={focal.y} disabled={action.busy} onChange={e => setFocal(f => ({ ...f, y: Number(e.target.value) }))} /></label></div>}
       <div className="actions"><button type="button" className="secondary" disabled={action.busy} onClick={() => input.current?.click()}>{current ? `Cambiar ${label}` : `Subir ${label}`}</button>
-        {final && <><button type="button" disabled={action.busy} onClick={() => void action.run(async () => {
+        {final && <><button className="primary-action" type="button" disabled={action.busy} onClick={() => void action.run(async () => {
           const form = new FormData(); form.append('file', final, `${purpose}.${final.type === 'image/jpeg' ? 'jpg' : final.type.split('/')[1]}`);
           form.append('altText', alt); form.append('focalPointX', String(focal.x)); form.append('focalPointY', String(focal.y));
           setCurrent(await api<CoverMetadata>(path, 'PUT', form)); setFinal(null); changed();
@@ -55,7 +55,7 @@ export default function ClinicCoverUploader({ purpose = 'hero' }: { purpose?: 'h
         {current && <button type="button" className="secondary" disabled={action.busy} onClick={() => setConfirmDelete(true)}>Eliminar {label}</button>}
       </div>
       {confirmDelete && <div className="cover-delete" role="group" aria-label={`Confirmar eliminación de ${label}`}><p>¿Eliminar la {label}? El logo y las demás imágenes se conservarán.</p>
-        <button type="button" disabled={action.busy} onClick={() => void action.run(async () => { await api(path, 'DELETE'); setCurrent(null); setFinal(null); setAlt(''); setConfirmDelete(false); changed(); }, purpose === 'hero' ? 'Portada eliminada.' : 'Imagen de atención eliminada.')}>Confirmar eliminación</button>
+        <button className="primary-action" type="button" disabled={action.busy} onClick={() => void action.run(async () => { await api(path, 'DELETE'); setCurrent(null); setFinal(null); setAlt(''); setConfirmDelete(false); changed(); }, purpose === 'hero' ? 'Portada eliminada.' : 'Imagen de atención eliminada.')}>Confirmar eliminación</button>
         <button type="button" className="secondary" disabled={action.busy} onClick={() => setConfirmDelete(false)}>Cancelar eliminación</button></div>}
     </>}
     {source && <CoverCropEditor width={config.width} height={config.height} title={`Editar foto de ${label}`} file={source} onCancel={() => setSource(null)} onApply={blob => { setFinal(blob); setFocal({ x: .5, y: .5 }); setSource(null); }} />}

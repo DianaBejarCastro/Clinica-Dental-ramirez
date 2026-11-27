@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { api } from '../../services/api';
 import { documentLabel } from '../../components/IdentityDocumentFields';
-import { usePermissions } from '../admin/shared';
+import { PageTitle, usePermissions } from '../admin/shared';
 import './doctor-patients.css';
 
 type Patient = { id:string; firstName:string; lastName:string; documentType:string|null; documentNumber:string|null; documentCountryCode:string|null; phone:string|null };
@@ -20,7 +20,7 @@ export default function DoctorPatients() {
   },[query,page,retry]);
   const waiting=loading||search.trim()!==query;
   return <AdminLayout path="/doctor/patients" doctorPortal><div className="doctor-patients">
-    <header><span className="doctor-patients-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v3"/></svg></span><div><h1>Mis pacientes</h1><p>Consulta tus pacientes y accede rápidamente a su información clínica.</p></div></header>
+    <PageTitle page="/doctor/patients"/>
     <section className="card" aria-label="Pacientes relacionados">
       <label className="doctor-patients-search">Buscar paciente<input type="search" value={search} maxLength={200} onChange={e=>setSearch(e.target.value)} placeholder="Nombre, apellido, documento o teléfono" autoComplete="off"/></label>
       {waiting&&<p role="status">Buscando pacientes…</p>}

@@ -1,3 +1,4 @@
+import { PageTitle } from '../shared';
 import ProfilePhotoField, { ProfileAvatar, persistProfilePhoto, useCanManagePhotos, isStaff } from '../../../components/ProfilePhoto';
 import { documentLabel } from '../../../components/IdentityDocumentFields';
 import ProtectedDeleteButton from '../deletion/ProtectedDeleteButton';
@@ -37,7 +38,7 @@ export default function UsersPage({ initialUser = '' }: { initialUser?: string }
     setRoles(all.filter(simple)); setSelected(user.roles.filter(r => all.some(a => a.id === r.id && a.isActive && simple(a))).map(r => r.id));
     setAssigning(user); setEditing(null); setDomain(null);
   }
-  return <><div className="title-row"><div><h1>Usuarios</h1><p className="muted">Identidad, acceso y múltiples roles. Crea personas desde su módulo correspondiente.</p></div></div><Feedback error={error} /><Feedback error={photoWarning} />
+  return <><PageTitle page="/users"/><Feedback error={error} /><Feedback error={photoWarning} />
     <form className="actions" onSubmit={e => { e.preventDefault(); setPage(1); setSearch(query); }}><label>Buscar por nombre, documento o email<input value={query} onChange={e => setQuery(e.target.value)} maxLength={200} /></label><button className="secondary">Buscar</button></form>
     {editing && <section className="card"><h2>Editar usuario</h2><form key={editing.id} onSubmit={save} className="editor">
       <StaffIdentityFields value={editing} canLogin={editing.canLogin !== false} />{canManagePhotos && isStaff(editing.roles) && <ProfilePhotoField key={editing.id} userId={editing.id} onChange={setPhoto} disabled={busy} />}<FormActions busy={busy} label="Guardar usuario" cancel={() => setEditing(null)} />

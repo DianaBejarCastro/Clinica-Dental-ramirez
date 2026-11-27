@@ -9,7 +9,7 @@ public sealed class OdontogramService(AppDbContext db, ChartingAccess access, Ch
 {
     public Task<ExamSummary[]> History(Guid patient) => exams.History(patient);
     public async Task<OdontogramDetail> Get(Guid id) {
-        var e=await exams.Read(id);
+        var e=await exams.Read(id, shared: true);
         var findings=await db.Set<OdontogramFinding>().AsNoTracking().Where(x=>x.OdontogramExamId==id).OrderBy(x=>x.DentalToothId).ThenBy(x=>x.Id).ToArrayAsync();
         var ids=findings.Select(x=>x.Id).ToArray();
         var surfaces=await db.Set<OdontogramFindingSurface>().AsNoTracking().Where(x=>ids.Contains(x.OdontogramFindingId)).ToArrayAsync();

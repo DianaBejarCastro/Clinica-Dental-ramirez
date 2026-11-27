@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using ClinicaRamirez.Api.Domain.ClinicAdministration;
+using ClinicaRamirez.Api.Domain.Identity;
 using ClinicaRamirez.Api.DTOs.ClinicAdministration;
 using ClinicaRamirez.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,64 +11,99 @@ using Xunit;
 namespace ClinicaRamirez.Api.Tests;
 public sealed class ClinicServicesTests(IdentityFixture f) : IClassFixture<IdentityFixture>
 {
-    private const string Root = "/api/admin/clinic/services";
-    private async Task<HttpClient> Admin() { var c = f.Client(); var login = await f.Login(c); c.DefaultRequestHeaders.Authorization = new("Bearer", login.Body.AccessToken); return c; }
-    private static ClinicServiceRequest Request(string name = "Servicio", int order = 0, bool active = true, bool published = true) => new(name, "Descripción editorial", "TEAL", order, active, published, null);
-    private static async Task<ClinicServiceResponse> Create(HttpClient c, ClinicServiceRequest request) {
-        var r = await c.PostAsJsonAsync(Root, request); Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        return (await r.Content.ReadFromJsonAsync<ClinicServiceResponse>())!;
+    private static Specialty Specialty(string? description = null) => new() {
+        Code = "TEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant(), Name = "Specialty " + Guid.NewGuid(), Description = description
+    };
+    private static ClinicFeaturedDoctor Doctor(AppDbContext db, params Specialty[] specialties)
+    {
+        var doctor = new DoctorProfile {
+            User = new User { FirstName = "Public", LastName = "Doctor", Email = Guid.NewGuid() + "@example.test", PasswordHash = "unused" },
+            ProfessionalLicense = "TEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant(),
+            DoctorCenters = [new() { Center = new Center { ClinicId = Clinic.SingletonId, Name = "Branch", Code = "C" + Guid.NewGuid().ToString("N").ToUpperInvariant(), Address = "Test" } }],
+            DoctorSpecialties = specialties.Select(s => new DoctorSpecialty { Specialty = s }).ToList()
+        };
+        var selected = new ClinicFeaturedDoctor { ClinicId = Clinic.SingletonId, Doctor = doctor };
+        db.ClinicFeaturedDoctors.Add(selected);
+        return selected;
     }
-    [Fact] public async Task CreateUpdateDeactivateAndAudit() {
-        using var c = await Admin(); var item = await Create(c, Request());
-        Assert.Equal(HttpStatusCode.OK, (await c.PutAsJsonAsync($"{Root}/{item.Id}", Request("Editado") with { VisualVariant = "MINT" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await c.PatchAsJsonAsync($"{Root}/{item.Id}/status", new { isActive = false })).StatusCode);
+    private async Task<PublicClinicServiceResponse[]> Public()
+    {
+        using var client = f.Client();
+        return (await client.GetFromJsonAsync<PublicClinicServiceResponse[]>("/api/clinic/services"))!;
+    }
+    [Fact]
+    public async Task OneDoctorThreeSpecialtiesUsesRealNamesDescriptionsAndStableIds()
+    {
         using var scope = f.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var row = await db.ClinicServices.SingleAsync(x => x.Id == item.Id);
-        Assert.Equal(Clinic.SingletonId, row.ClinicId); Assert.Equal("Editado", row.Name); Assert.Equal("MINT", row.VisualVariant); Assert.False(row.IsActive);
-        Assert.Equal(3, await db.AuditLogs.CountAsync(x => x.EntityId == item.Id));
+        var specialties = new[] { Specialty("Real database description"), Specialty(), Specialty("") };
+        Doctor(db, specialties); await db.SaveChangesAsync();
+        var cards = (await Public()).Where(x => specialties.Any(s => s.Id == x.Id)).ToArray();
+        Assert.Equal(3, cards.Length);
+        foreach (var specialty in specialties) {
+            var card = Assert.Single(cards, x => x.Id == specialty.Id);
+            Assert.Equal(specialty.Name, card.Name); Assert.Equal(specialty.Description, card.ShortDescription);
+            Assert.Contains(card.VisualVariant, new[] { "TEAL", "CYAN", "NAVY", "AQUA", "MINT", "DARK_TEAL" });
+        }
+        Assert.Equal(cards.Select(x => x.Id), (await Public()).Where(x => specialties.Any(s => s.Id == x.Id)).Select(x => x.Id));
     }
-    [Fact] public async Task PublicFiltersAndStableOrder() {
-        using var c = await Admin(); var first = await Create(c, Request("Primero", 10)); var last = await Create(c, Request("Último", 20));
-        var hidden = await Create(c, Request("Privado", 0, published: false)); var inactive = await Create(c, Request("Inactivo", 0, active: false));
-        using var guest = f.Client(); var rows = (await guest.GetFromJsonAsync<PublicClinicServiceResponse[]>("/api/clinic/services"))!;
-        Assert.DoesNotContain(rows, x => x.Id == hidden.Id || x.Id == inactive.Id);
-        Assert.True(Array.FindIndex(rows, x => x.Id == first.Id) < Array.FindIndex(rows, x => x.Id == last.Id));
-    }
-    [Theory][InlineData("", "TEAL", 0)][InlineData("   ", "TEAL", 0)][InlineData("Test", "background:red", 0)][InlineData("Test", "TEAL", -1)]
-    public async Task InvalidInputRejected(string name, string color, int order) {
-        using var c = await Admin(); Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync(Root, Request(name, order) with { VisualVariant = color })).StatusCode);
-    }
-    [Fact] public async Task InvalidSpecialtyRejected() {
-        using var c = await Admin(); Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsJsonAsync(Root, Request() with { SpecialtyId = Guid.NewGuid() })).StatusCode);
-    }
-    [Fact] public async Task OptionalSpecialtyLinkedAndRestrictsDeletion() {
+    [Fact]
+    public async Task SharedSpecialtyAppearsOnceAndAssignmentsUpdateLive()
+    {
         using var scope = f.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var specialty = new Specialty { Code = "TEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant(), Name = "Test", IsActive = false }; db.Specialties.Add(specialty); await db.SaveChangesAsync();
-        using var c = await Admin(); var item = await Create(c, Request() with { SpecialtyId = specialty.Id }); Assert.Equal(specialty.Id, item.SpecialtyId);
-        Assert.Equal(HttpStatusCode.Conflict, (await c.GetAsync($"/api/admin/deletion/specialties/{specialty.Id}/check")).StatusCode);
-        var fks = db.Model.FindEntityType(typeof(ClinicService))!.GetForeignKeys().ToArray();
-        Assert.Equal(2, fks.Length); Assert.All(fks, fk => Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior));
+        var shared = Specialty(); var a = Doctor(db, shared); var b = Doctor(db, shared); await db.SaveChangesAsync();
+        Assert.Single(await Public(), x => x.Id == shared.Id);
+        a.IsActive = false; await db.SaveChangesAsync(); Assert.Single(await Public(), x => x.Id == shared.Id);
+        db.DoctorSpecialties.Remove(b.Doctor.DoctorSpecialties.Single()); await db.SaveChangesAsync();
+        Assert.DoesNotContain(await Public(), x => x.Id == shared.Id);
     }
-    [Fact] public async Task OrphanClinicRejectedByDatabase() {
+    [Theory]
+    [InlineData("selection")][InlineData("doctor")][InlineData("user")][InlineData("specialty")]
+    [InlineData("center")][InlineData("assignment")][InlineData("clinic")][InlineData("other-clinic")]
+    public async Task ExactlyTheDirectoryEligibilityExcludesInvalidSpecialties(string inactive)
+    {
         using var scope = f.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.ClinicServices.Add(new ClinicService { ClinicId = Guid.NewGuid(), Name = "Orphan" });
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var specialty = Specialty(); var selected = Doctor(db, specialty); await db.SaveChangesAsync();
+        var centerLink = selected.Doctor.DoctorCenters.Single();
+        switch (inactive) {
+            case "selection": selected.IsActive = false; break;
+            case "doctor": selected.Doctor.IsActive = false; break;
+            case "user": selected.Doctor.User.IsActive = false; break;
+            case "specialty": specialty.IsActive = false; break;
+            case "center": centerLink.Center.IsActive = false; break;
+            case "assignment": centerLink.IsActive = false; break;
+            case "clinic": (await db.Clinics.SingleAsync(x => x.Id == Clinic.SingletonId)).IsActive = false; break;
+            case "other-clinic": centerLink.Center.Clinic = new Clinic { Id = Guid.NewGuid(), Name = "Other" }; break;
+        }
+        await db.SaveChangesAsync();
+        try { Assert.DoesNotContain(await Public(), x => x.Id == specialty.Id); }
+        finally { if (inactive == "clinic") { (await db.Clinics.SingleAsync(x => x.Id == Clinic.SingletonId)).IsActive = true; await db.SaveChangesAsync(); } }
     }
-    [Fact] public async Task DeleteRequiresInactiveAndPasswordThenAudits() {
-        using var c = await Admin(); var item = await Create(c, Request());
-        var path = $"/api/admin/deletion/clinic-services/{item.Id}";
-        Assert.Equal(HttpStatusCode.Conflict, (await c.GetAsync(path + "/check")).StatusCode);
-        await c.PatchAsJsonAsync($"{Root}/{item.Id}/status", new { isActive = false });
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync(path + "/check")).StatusCode);
-        var response = await c.SendAsync(new HttpRequestMessage(HttpMethod.Delete, path) { Content = JsonContent.Create(new { password = f.Password }) });
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    [Fact]
+    public async Task UnpublishedDoctorAndLegacyEditorialRowsDoNotProduceCards()
+    {
         using var scope = f.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.False(await db.ClinicServices.AnyAsync(x => x.Id == item.Id));
-        Assert.True(await db.AuditLogs.AnyAsync(x => x.EntityId == item.Id && x.Action == "clinic_service_deleted"));
+        var specialty = Specialty(); var selection = Doctor(db, specialty); await db.SaveChangesAsync();
+        db.ClinicFeaturedDoctors.Remove(selection);
+        var legacy = new ClinicService { ClinicId = Clinic.SingletonId, Name = "Legacy editorial service", IsActive = true, IsPublic = true };
+        db.ClinicServices.Add(legacy); await db.SaveChangesAsync();
+        var cards = await Public(); Assert.DoesNotContain(cards, x => x.Id == specialty.Id || x.Id == legacy.Id);
+        Assert.True(await db.ClinicServices.AnyAsync(x => x.Id == legacy.Id));
     }
-    [Fact] public async Task AnonymousCannotManage() {
-        using var c = f.Client(); Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync(Root)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await c.PostAsJsonAsync(Root, Request())).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/clinic/services")).StatusCode);
+    [Fact]
+    public async Task RetiredManagementRoutesUnavailableAndLegacyDataPreserved()
+    {
+        using var client = f.Client(); var login = await f.Login(client); client.DefaultRequestHeaders.Authorization = new("Bearer", login.Body.AccessToken);
+        const string root = "/api/admin/clinic/services";
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(root)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(root + "/specialties")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(root, new { name = "Retired" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync(root + "/" + Guid.NewGuid(), new { name = "Retired" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PatchAsJsonAsync(root + "/" + Guid.NewGuid() + "/status", new { isActive = false })).StatusCode);
+        using var scope = f.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var legacy = new ClinicService { ClinicId = Clinic.SingletonId, Name = "Preserved", IsActive = false };
+        db.ClinicServices.Add(legacy); await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/admin/deletion/clinic-services/{legacy.Id}/check")).StatusCode);
+        Assert.True(await db.ClinicServices.AnyAsync(x => x.Id == legacy.Id));
+        Assert.All(db.Model.FindEntityType(typeof(ClinicService))!.GetForeignKeys(), x => Assert.Equal(DeleteBehavior.Restrict, x.DeleteBehavior));
     }
 }

@@ -28,6 +28,18 @@ public sealed class FeaturedDoctorsService(AppDbContext db, IdentitySupport supp
             db.UserProfilePhotos.Where(p => p.UserId == x.Doctor.UserId).Select(p => (DateTime?)p.UpdatedAt).FirstOrDefault(),
             x.Doctor.DoctorSpecialties.Where(s => s.Specialty.IsActive).OrderBy(s => s.Specialty.Name).Select(s => new PublicTeamReference(s.SpecialtyId, s.Specialty.Name)).ToArray(),
             x.Doctor.DoctorCenters.Where(c => c.IsActive && c.Center.IsActive && c.Center.ClinicId == Clinic.SingletonId).OrderBy(c => c.Center.Name).Select(c => new PublicTeamReference(c.CenterId, c.Center.Name)).ToArray())).ToArrayAsync(ct);
+    // Derive cards from the same live publication query as the public directory.
+    public async Task<PublicClinicServiceResponse[]> PublicServices(CancellationToken ct)
+    {
+        var specialties = await Published.AsNoTracking()
+            .SelectMany(x => x.Doctor.DoctorSpecialties)
+            .Where(x => x.Specialty.IsActive)
+            .Select(x => new { x.Specialty.Id, x.Specialty.Name, x.Specialty.Description })
+            .Distinct().OrderBy(x => x.Name).ThenBy(x => x.Id).ToArrayAsync(ct);
+        string[] variants = ["TEAL", "CYAN", "NAVY", "AQUA", "MINT", "DARK_TEAL"];
+        return specialties.Select((x, index) => new PublicClinicServiceResponse(
+            x.Id, x.Name, x.Description, variants[index % variants.Length])).ToArray();
+    }
     public async Task<Guid> Add(FeaturedDoctorRequest request, CancellationToken ct)
     {
         if (request.DisplayOrder < 0) throw new ApiException(400, "El orden debe ser mayor o igual a cero.");

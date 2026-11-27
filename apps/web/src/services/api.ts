@@ -12,8 +12,8 @@ export const getSession = () => session;
 export const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function setSession(value: Session | null) { session = value; listeners.forEach(fn => fn()); }
 export class ApiError extends Error { constructor(public status: number, message: string, public details?: unknown) { super(message); } }
-async function send<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-  const response = await fetch(base + path, { method, credentials: 'include', headers: {
+async function send<T>(path: string, method = 'GET', data?: unknown, responseType: 'json' | 'blob' = 'json', signal?: AbortSignal): Promise<T> {
+  const response = await fetch(base + path, { method, signal, credentials: 'include', headers: {
     ...(data instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'X-Clinic-Request': '1',
     ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
   }, body: data instanceof FormData ? data : data === undefined ? undefined : JSON.stringify(data) });
@@ -21,7 +21,7 @@ async function send<T>(path: string, method = 'GET', data?: unknown): Promise<T>
     const problem = await response.json().catch(() => ({}));
     throw new ApiError(response.status, problem.title ?? problem.message ?? (response.status === 403 ? 'No tienes permiso para esta acción.' : 'No se pudo completar la solicitud.'), problem);
   }
-  return response.status === 204 ? undefined as T : response.json();
+  return response.status === 204 ? undefined as T : responseType === 'blob' ? await response.blob() as T : response.json();
 }
 export function refresh(): Promise<Session> {
   if (!refreshing) refreshing = send<Session>('/api/auth/refresh', 'POST')
@@ -35,13 +35,14 @@ export async function logout() {
   await send('/api/auth/logout', 'POST');
   setSession(null);
 }
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', data?: unknown, responseType: 'json' | 'blob' = 'json', signal?: AbortSignal): Promise<T> {
   const token = session?.accessToken;
-  try { return await send<T>(path, method, data); }
+  try { return await send<T>(path, method, data, responseType, signal); }
   catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    signal?.throwIfAborted();
     if (!session || session.accessToken === token) await refresh();
-    try { return await send<T>(path, method, data); }
+    try { return await send<T>(path, method, data, responseType, signal); }
     catch (retryError) { if (retryError instanceof ApiError && retryError.status === 401) setSession(null); throw retryError; }
   }
 }

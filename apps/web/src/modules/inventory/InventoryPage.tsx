@@ -1,7 +1,7 @@
 import InventoryLots, { InventoryExpirationSummary } from './InventoryLots';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../services/api';
-import { usePermissions } from '../admin/shared';
+import { PageTitle, usePermissions } from '../admin/shared';
 import { CatalogEditor, MovementEditor } from './InventoryEditors';
 import { type Options, type Stock, type Item, type Category, type MovementPage, units, stockStatuses, movementTypes } from './types';
 import './inventory.css';
@@ -37,9 +37,9 @@ export default function InventoryPage({doctor=false}:{doctor?:boolean}) {
   const visible=stocks.filter(s=>(!center||s.centerId===center)&&(!category||s.categoryId===category)&&(!status||s.status===status)&&
     (s.code+' '+s.name+' '+s.category).toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const canMove=doctor?can('inventory.doctor.withdraw'):['entry','withdrawal','return','adjustment'].some(t=>can('inventory.'+t+'.create'));
-  return <div className={doctor?"inventory-page":"inventory-page inventory-admin"}><header className="inventory-heading"><div><h1>Inventario clínico</h1><p>Insumos, existencias y trazabilidad por sucursal.</p></div>
-    <div>{!doctor&&can('inventory.item.manage')&&<><button onClick={()=>{setItem(undefined);setEditor('item');}}>Crear artículo</button><button className="secondary" onClick={()=>{setCat(emptyCategory);setEditor('category');}}>Crear categoría</button></>}
-    {canMove&&<button onClick={()=>setEditor('movement')}>{doctor?'Registrar mi retiro':'Registrar movimiento'}</button>}</div></header>
+  return <div className={doctor?"inventory-page":"inventory-page inventory-admin"}><PageTitle page={doctor?"/doctor/inventory":"/admin/inventory"}>
+    <div>{!doctor&&can('inventory.item.manage')&&<><button className="primary-action" onClick={()=>{setItem(undefined);setEditor('item');}}>Crear artículo</button><button className="secondary" onClick={()=>{setCat(emptyCategory);setEditor('category');}}>Crear categoría</button></>}
+    {canMove&&<button className="primary-action" onClick={()=>setEditor('movement')}>{doctor?'Registrar mi retiro':'Registrar movimiento'}</button>}</div></PageTitle>
     {error&&<div role="alert" className="card">{error}<button className="secondary" onClick={()=>setRevision(r=>r+1)}>Reintentar</button></div>}
     {notice&&<p role="status">{notice}</p>}
     {loading&&<p role="status">Cargando inventario…</p>}

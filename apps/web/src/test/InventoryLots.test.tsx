@@ -6,7 +6,7 @@ import { MovementEditor } from '../modules/inventory/InventoryEditors';
 import type { Item, Options, Stock, Lot } from '../modules/inventory/types';
 const mock=vi.hoisted(()=>vi.fn());
 vi.mock('../services/api',async original=>({...await original<typeof import('../services/api')>(),api:mock}));
-vi.mock('../modules/admin/shared',()=>({usePermissions:()=>()=>true}));
+vi.mock('../modules/admin/shared',async original=>({...await original<object>(),usePermissions:()=>()=>true}));
 const options:Options={categories:[{id:'cat',code:'A',name:'Anestesia',description:null,isActive:true,displayOrder:0}],centers:[{id:'c',name:'Central'}],doctors:[{id:'d',name:'Doctor Test',professionalLicense:'123',centerIds:['c']}]};
 const item:Item={id:'i',categoryId:'cat',code:'A',name:'Anestesia',category:'Anestesia',description:null,unit:'UNIT',minimumStock:1,isActive:true,tracksLots:true,tracksExpiration:true};
 const stock:Stock={...item,inventoryItemId:'i',centerId:'c',center:'Central',quantityOnHand:5,status:'AVAILABLE'};

@@ -54,9 +54,9 @@ export default function AppointmentsPage() {
     void action.run(async () => { await api(`/api/admin/appointments/${a.id}/status`, 'PATCH', { status }); setSelected(null);setEditing(null); setRevision(v => v + 1); }, 'Estado de la cita actualizado.');
   }
   return <>
-    <div className="agenda-page-heading"><span className="agenda-heading-icon" aria-hidden="true">▦</span><PageTitle title="Agenda de Citas" description="Visualiza y gestiona todas las citas por fecha.">
-      {can('appointments.create') && <button disabled={action.busy || !catalogsReady} onClick={() => setEditing('new')}>Nueva cita</button>}
-    </PageTitle></div>
+    <PageTitle page="/appointments">
+      {can('appointments.create') && <button className="primary-action" disabled={action.busy || !catalogsReady} onClick={() => setEditing('new')}>Nueva cita</button>}
+    </PageTitle>
     <Feedback {...action} /><Feedback error={catalogError} />
     {catalogLoading && <p role="status">Cargando catálogos…</p>}
     {(!patientsView || !doctorsView || !centersView || !specialtiesView) && <p className="muted">Para crear o editar citas necesitas permisos de consulta de pacientes, doctores, sucursales y especialidades.</p>}

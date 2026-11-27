@@ -22,7 +22,7 @@ export default function ToothFindingsPanel({tooth,catalogs,findings,surfaces,onS
       {type?.appliesToWholeTooth&&type.appliesToSurface&&<label><input type="checkbox" checked={whole} onChange={e=>setWhole(e.target.checked)}/> Afecta a la pieza completa</label>}
       {whole?<p>Este hallazgo se registra en la pieza completa, sin superficies ficticias.</p>:<fieldset className="odo-surface-options"><legend>Superficies · selección múltiple</legend>{catalogs.surfaces.filter(x=>x.isActive).map(s=><label key={s.id}><input type="checkbox" checked={surfaces.includes(s.id)} onChange={()=>onSurfaces(surfaces.includes(s.id)?surfaces.filter(id=>id!==s.id):[...surfaces,s.id])}/>{s.name}</label>)}</fieldset>}
       <label>Observación del hallazgo<textarea value={observation} onChange={e=>setObservation(e.target.value)} maxLength={4000} rows={3}/></label>
-      {error&&<p role="alert">{error}</p>}<button type="submit">{editing===null?'Agregar hallazgo':'Aplicar cambio'}</button>{editing!==null&&<button type="button" className="secondary" onClick={reset}>Cancelar edición</button>}
+      {error&&<p role="alert">{error}</p>}<button className="primary-action" type="submit">{editing===null?'Agregar hallazgo':'Aplicar cambio'}</button>{editing!==null&&<button type="button" className="secondary" onClick={reset}>Cancelar edición</button>}
     </form>}
   </div>;
 }

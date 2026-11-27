@@ -45,7 +45,7 @@ export default function CoverCropEditor({ file, onApply, onCancel, width = 1916,
       <output>{zoom.toFixed(2)}×</output><button type="button" aria-label="Acercar" disabled={busy || zoom >= 3} onClick={() => setZoom(z => clamp(z + .1, 1, 3))}>+</button></div>
     <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={reset}>Restablecer</button>
       <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancelar</button>
-      <button type="button" disabled={busy || !crop} onClick={async () => {
+      <button className="primary-action" type="button" disabled={busy || !crop} onClick={async () => {
         if (!image.current) return; setBusy(true); setError('');
         try { onApply(await renderCover(image.current, zoom, position.x, position.y, file.type, width, height)); }
         catch (e) { setError((e as Error).message); setBusy(false); }

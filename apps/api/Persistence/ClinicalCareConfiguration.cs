@@ -35,6 +35,17 @@ public static class ClinicalCareConfiguration
         F<TreatmentPlanItem,TreatmentPlan>("TreatmentPlanId"); b.Entity<TreatmentPlanItem>().Property(x=>x.UnitPrice).HasPrecision(12,2);
         Check<TreatmentPlanItem>("TreatmentPlanItems","\"UnitPrice\">=0 AND \"Quantity\">0 AND length(btrim(\"ProcedureName\"))>0 AND \"Status\" IN ('PROPOSED','ACCEPTED','IN_PROGRESS','COMPLETED','CANCELLED')");
         F<TreatmentFinancialAccount,TreatmentPlan>("TreatmentPlanId"); b.Entity<TreatmentFinancialAccount>().HasIndex(x=>x.TreatmentPlanId).IsUnique(); b.Entity<TreatmentFinancialAccount>().Property(x=>x.AgreedTotal).HasPrecision(12,2); Check<TreatmentFinancialAccount>("TreatmentFinancialAccounts","\"AgreedTotal\">=0");
+        F<TreatmentFinancialAccount,PatientProfile>("PatientProfileId"); F<TreatmentFinancialAccount,Clinic>("ClinicId"); F<TreatmentFinancialAccount,User>("RecordedByUserId");
+        b.Entity<TreatmentFinancialAccount>().Property(x=>x.Concept).HasMaxLength(200);
+        b.Entity<TreatmentFinancialAccount>().HasIndex(x=>new {x.RecordedByUserId,x.IdempotencyKey}).IsUnique();
+        b.Entity<TreatmentFinancialAccount>().ToTable("TreatmentFinancialAccounts", t=>t.HasCheckConstraint("CK_FinancialAccount_Source", "\"TreatmentPlanId\" IS NOT NULL OR (\"PatientProfileId\" IS NOT NULL AND \"ClinicId\" IS NOT NULL AND \"RecordedByUserId\" IS NOT NULL AND \"IdempotencyKey\" IS NOT NULL AND \"Concept\" IS NOT NULL AND length(btrim(\"Concept\")) > 0)"));
+        var correction = b.Entity<FinancialCorrection>();
+        correction.ToTable("FinancialCorrections", t=>t.HasCheckConstraint("CK_FinancialCorrections_Amounts", "\"PreviousAmount\" >= 0 AND \"CorrectedAmount\" >= 0 AND length(btrim(\"Reason\")) > 0"));
+        correction.HasKey(x=>x.Id); correction.Property(x=>x.Reason).HasMaxLength(2000);
+        correction.Property(x=>x.PreviousAmount).HasPrecision(12,2); correction.Property(x=>x.CorrectedAmount).HasPrecision(12,2);
+        correction.HasIndex(x=>new{x.DoctorProfileId,x.IdempotencyKey}).IsUnique();
+        correction.HasOne<TreatmentFinancialAccount>().WithMany().HasForeignKey(x=>x.FinancialAccountId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_FinancialCorrections_Account");
+        F<FinancialCorrection,TreatmentPayment>("TreatmentPaymentId"); F<FinancialCorrection,DoctorProfile>("DoctorProfileId");
         F<TreatmentPayment,TreatmentFinancialAccount>("FinancialAccountId"); F<TreatmentPayment,User>("RecordedByUserId"); b.Entity<TreatmentPayment>().HasIndex(x=>new{x.FinancialAccountId,x.IdempotencyKey}).IsUnique(); b.Entity<TreatmentPayment>().Property(x=>x.Amount).HasPrecision(12,2); Check<TreatmentPayment>("TreatmentPayments","\"Amount\">0");
     }
 }

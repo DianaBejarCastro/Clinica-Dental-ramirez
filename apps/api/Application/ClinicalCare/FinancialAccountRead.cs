@@ -16,6 +16,7 @@ public static class FinancialAccountRead
  public static IQueryable<FinancialAccountRow> Query(AppDbContext db, Guid? patient=null, Guid? plan=null)
  {
         return from account in db.Set<TreatmentFinancialAccount>().AsNoTracking()
+            join totals in FinancialLedger.Amounts(db) on account.Id equals totals.Id
             join p in db.Set<TreatmentPlan>() on account.TreatmentPlanId equals p.Id
             join e in db.Set<TreatmentEpisode>() on p.TreatmentEpisodeId equals e.Id
             join patientProfile in db.PatientProfiles on e.PatientProfileId equals patientProfile.Id
@@ -24,6 +25,6 @@ public static class FinancialAccountRead
             join doctor in db.Users on d.UserId equals doctor.Id
             where (patient==null||e.PatientProfileId==patient)&&(plan==null||p.Id==plan)
             orderby e.StartedAt descending,p.Id
-            select new FinancialAccountRow {Plan=p.Id,Episode=e.Id,Patient=patientProfile.Id,Name=u.FirstName+" "+u.LastName,DocumentType=u.DocumentType, DocumentNumber=u.DocumentNumber, DocumentCountryCode=u.DocumentCountryCode,Phone=u.Phone,BirthDate=u.BirthDate,Title=e.Title,Doctor=doctor.FirstName+" "+doctor.LastName,StartedAt=e.StartedAt,AgreedTotal=account.AgreedTotal,Paid=db.Set<TreatmentPayment>().Where(x=>x.FinancialAccountId==account.Id).Sum(x=>(decimal?)x.Amount)??0m};
+            select new FinancialAccountRow {Plan=p.Id,Episode=e.Id,Patient=patientProfile.Id,Name=u.FirstName+" "+u.LastName,DocumentType=u.DocumentType, DocumentNumber=u.DocumentNumber, DocumentCountryCode=u.DocumentCountryCode,Phone=u.Phone,BirthDate=u.BirthDate,Title=e.Title,Doctor=doctor.FirstName+" "+doctor.LastName,StartedAt=e.StartedAt,AgreedTotal=totals.Total,Paid=totals.Paid};
  }
 }

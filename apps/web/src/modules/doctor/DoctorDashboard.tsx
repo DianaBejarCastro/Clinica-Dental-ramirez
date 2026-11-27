@@ -3,7 +3,7 @@ import { api } from '../../services/api';
 import AdminLayout from '../../layouts/AdminLayout';
 import { appointmentStates, type AppointmentStatus } from '../admin/appointments/types';
 import './doctor-portal.css';
-import { usePermissions } from '../admin/shared';
+import { PageTitle, usePermissions } from '../admin/shared';
 
 type View = 'day' | 'week' | 'month';
 interface Appointment { appointmentId: string; date: string; startTime: string; endTime: string; patient: { patientProfileId: string; firstName: string; lastName: string }; specialty: { id: string; name: string }; center: { id: string; name: string }; reason: string | null; status: AppointmentStatus }
@@ -55,7 +55,7 @@ export default function DoctorDashboard() {
   const dayItems = agenda?.items.filter(a => a.date === date) ?? [];
   return <AdminLayout path="/doctor/appointments" doctorPortal>
     <div className="doctor-dashboard">
-      <header className="doctor-agenda-heading"><span className="doctor-heading-icon"><DashboardIcon /></span><div><h1>Mis citas</h1><p>Consulta tu agenda del día y gestiona tus consultas de forma rápida y sencilla.</p></div></header>
+      <PageTitle page="/doctor/appointments"/>
       <div className="doctor-agenda-layout"><div className="doctor-agenda-column">
         <section className="card doctor-toolbar" aria-label="Controles de agenda"><div className="doctor-date-controls"><button className="secondary" aria-label="Anterior" onClick={() => move(-1)}>‹</button><button className="doctor-today-button" onClick={() => choose(localDate(new Date()))}>Hoy</button><button className="secondary" aria-label="Siguiente" onClick={() => move(1)}>›</button></div>
           <label className="doctor-date-picker"><span>Fecha</span><input type="date" value={date} min="1900-01-01" max="9998-12-31" onChange={e => { if (e.target.value) { setDate(e.target.value); setMonth(e.target.value); } }} /></label>

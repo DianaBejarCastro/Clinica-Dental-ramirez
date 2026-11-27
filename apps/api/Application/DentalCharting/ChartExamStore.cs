@@ -8,9 +8,9 @@ namespace ClinicaRamirez.Api.Application.DentalCharting;
 // Shared lifecycle only; findings and periodontal measurements remain separate aggregates/services.
 public sealed class ChartExamStore<T>(AppDbContext db, ChartingAccess access) where T : class, IChartExam, new()
 {
-    public async Task<T> Read(Guid id) {
+    public async Task<T> Read(Guid id, bool shared = false) {
         var e = await db.Set<T>().SingleOrDefaultAsync(x => x.Id == id) ?? throw new ApiException(404, "Examen inexistente.");
-        await access.Patient(e.PatientProfileId); return e;
+        if (shared) await access.SharedPatient(e.PatientProfileId); else await access.Patient(e.PatientProfileId); return e;
     }
     public async Task<T> Editable(Guid id, int revision) {
         var e = await Read(id);
@@ -51,7 +51,7 @@ public sealed class ChartExamStore<T>(AppDbContext db, ChartingAccess access) wh
             !await db.Set<T>().AnyAsync(x=>x.PreviousExamId==e.Id),e.Revision,e.GeneralNotes,e.FinalizedAt,e.FinalizedByDoctorProfileId);
     }
     public async Task<ExamSummary[]> History(Guid patient) {
-        await access.Patient(patient); var exams=await db.Set<T>().AsNoTracking().Where(x=>x.PatientProfileId==patient).OrderBy(x=>x.ClinicalDate).ThenBy(x=>x.CreatedAt).ToArrayAsync();
+        await access.SharedPatient(patient); var exams=await db.Set<T>().AsNoTracking().Where(x=>x.PatientProfileId==patient).OrderBy(x=>x.ClinicalDate).ThenBy(x=>x.CreatedAt).ToArrayAsync();
         var results=new List<ExamSummary>(); foreach(var e in exams) results.Add(await Summary(e)); return results.ToArray();
     }
 }
