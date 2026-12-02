@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../services/api';
 import { Feedback, PageTitle, useAction, usePermissions } from '../shared';
 import type { Doctor } from '../types';
-import DailyAgenda, { AgendaCalendarIcon, clinicToday, shiftDate, type Agenda } from './DailyAgenda';
+import DailyAgenda, { clinicToday, shiftDate, type Agenda } from './DailyAgenda';
 import AppointmentForm from './AppointmentForm';
 import { allPages, appointmentStates, timeLabel, type Appointment, type AppointmentStatus, type Option } from './types';
 

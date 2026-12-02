@@ -1,7 +1,6 @@
 import { useId, useMemo } from 'react';
 import LeafletMap from '../../../components/maps/LeafletMap';
 import { googleMapsLink } from '../../../components/maps/coordinates';
-export { googleMapsLink, validCoordinates } from '../../../components/maps/coordinates';
 import './location-picker.css';
 export default function LocationPicker({ latitude, longitude, onChange }: {
   latitude: number | null; longitude: number | null; onChange: (latitude: number | null, longitude: number | null) => void;

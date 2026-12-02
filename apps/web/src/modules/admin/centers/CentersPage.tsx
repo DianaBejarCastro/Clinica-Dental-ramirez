@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../../services/api';
 import { Feedback, Fields, FormActions, PageTitle, readFields, StateBadge, useAction, usePermissions, type FieldSpec } from '../shared';
 import type { Center } from '../types';
-import LocationPicker, { googleMapsLink } from './LocationPicker';
+import LocationPicker from './LocationPicker';
+import { googleMapsLink } from '../../../components/maps/coordinates';
 const fields: FieldSpec[] = [
   { name: 'name', label: 'Nombre', required: true, maxLength: 200 }, { name: 'code', label: 'Código', required: true, maxLength: 80 },
   { name: 'description', label: 'Descripción', type: 'textarea' }, { name: 'address', label: 'Dirección', required: true, maxLength: 500 },

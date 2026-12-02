@@ -6,3 +6,11 @@
 **/bin
 **/obj
 database/backups
+/backups
+/.pnpm-store
+/.vscode
+/.agents
+/.codex
+/.github
+**/*.log
+**/*.tsbuildinfo

@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest';
 import { maps, markers, mockApi, resetMaps } from './googleMapsMock';
 import { loadGoogleMaps } from '../components/maps/googleMapsLoader';
-import LocationPicker, { googleMapsLink } from '../modules/admin/centers/LocationPicker';
+import LocationPicker from '../modules/admin/centers/LocationPicker';
+import { googleMapsLink } from '../components/maps/coordinates';
 vi.mock('../components/maps/googleMapsLoader', () => ({ loadGoogleMaps: vi.fn(), mapFailureEvent: 'maps-failure' }));
 beforeEach(() => { resetMaps(); vi.mocked(loadGoogleMaps).mockResolvedValue(mockApi); });
 function Harness({ initial = [null, null] }: { initial?: [number | null, number | null] }) {

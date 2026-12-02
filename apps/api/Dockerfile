@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json ./
+COPY Directory.Build.targets ./
 COPY apps/api/ClinicaRamirez.Api.csproj apps/api/packages.lock.json apps/api/
 RUN dotnet restore apps/api/ClinicaRamirez.Api.csproj --locked-mode
 COPY apps/api apps/api

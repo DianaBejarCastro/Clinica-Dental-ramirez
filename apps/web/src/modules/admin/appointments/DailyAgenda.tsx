@@ -16,7 +16,6 @@ export function slotAvailable(agenda:Agenda,start:number,end:number){
    &&(!w.breakStart||!w.breakEnd||end<=minutes(w.breakStart)||start>=minutes(w.breakEnd))
    &&!occupied.some(a=>a.doctorId===w.doctorId&&!['CANCELLED','NO_SHOW'].includes(a.status)&&minutes(a.startTime)<end&&minutes(a.endTime)>start));
 }
-export function AgendaCalendarIcon(){return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v5m8-5v5M4 11h16m-12 4h3m2 0h3m-8 3h3"/></svg>;}
 export default function DailyAgenda({agenda,onSelect}:{agenda:Agenda;onSelect:(a:Appointment)=>void}){
  const step=agenda.slotMinutes||30;
  const allTimes=[...agenda.workingIntervals.flatMap(w=>[minutes(w.startTime),minutes(w.endTime)]),...agenda.appointments.flatMap(a=>[minutes(a.startTime),minutes(a.endTime)])];

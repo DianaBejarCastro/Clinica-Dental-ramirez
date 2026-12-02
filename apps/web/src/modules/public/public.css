@@ -25,12 +25,6 @@
 .public-section { padding-block: 76px; scroll-margin-top: 24px; }
 .public-site h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.025em; line-height: 1.2; margin: 0 0 20px; }
 .public-intro { max-width: 650px; color: var(--color-muted); margin-bottom: 32px; }
-.public-benefits, .public-services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
-.public-card { padding: 26px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.public-card h3 { font-size: 16px; line-height: 1.5; margin: 16px 0 0; }
-.public-benefit-mark { display: block; width: 22px; height: 4px; background: var(--public-accent); }
-.public-service-number { color: var(--public-accent); font-size: 12px; font-weight: 600; }
-.public-tinted { background: var(--color-bg); }
 .public-team-empty { display: flex; align-items: center; gap: 24px; max-width: 700px; margin-top: 30px; }
 .public-team-empty > span { font-size: 38px; color: var(--public-accent); }
 .public-team-empty h3 { font-size: 18px; margin-bottom: 8px; }
@@ -62,14 +56,12 @@
 .public-skip { position: absolute; left: 12px; top: -100px; padding: 12px; background: var(--color-surface); z-index: 10; }
 .public-skip:focus { top: 12px; }
 .login-back { display: inline-block; margin-bottom: 24px; font-size: 14px; }
-@media (max-width: 1100px) { .public-benefits, .public-services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 768px) {
   .public-container { width: calc(100% - 36px); }
   .public-hero-grid { grid-template-columns: 1fr; gap: 32px; min-height: auto; padding-block: 48px; }
   .public-section { padding-block: 48px; }
-  .public-card { padding: 20px; }
 }
-@media (max-width: 400px) { .public-benefits, .public-services { grid-template-columns: 1fr; } .public-site .clinic-brand-logo img { max-width: 110px; } .public-brand strong { font-size: 16px; } }
+@media (max-width: 400px) { .public-site .clinic-brand-logo img { max-width: 110px; } .public-brand strong { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .public-site .public-button { transition: none; } }
 
 .public-site .public-button-secondary { background: var(--color-surface); border-color: var(--color-primary-border); }

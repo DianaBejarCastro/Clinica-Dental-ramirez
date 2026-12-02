@@ -147,9 +147,10 @@ dotnet build apps/api/ClinicaRamirez.Api.csproj --no-restore
 if ($LASTEXITCODE) { throw 'Build fallido' }
 dotnet ef migrations has-pending-model-changes --project apps/api --no-build
 if ($LASTEXITCODE) { throw 'Modelo y migración no coinciden' }
-dotnet ef migrations script 20261119063236_AddClinicMultimediaGallery 20261122015603_AddPrivateRadiographs --project apps/api --no-build --output artifacts/radiographs-local.sql
+$sqlReview = Join-Path ([IO.Path]::GetTempPath()) ("radiographs-review-{0}.sql" -f [Guid]::NewGuid())
+dotnet ef migrations script 20261119063236_AddClinicMultimediaGallery 20261122015603_AddPrivateRadiographs --project apps/api --no-build --output $sqlReview
 if ($LASTEXITCODE) { throw 'No se generó SQL' }
-# Revisar artifacts/radiographs-local.sql: solamente las dos tablas nuevas, índices, FKs e historial EF.
+# Revisar el archivo indicado por $sqlReview: solamente las dos tablas nuevas, índices, FKs e historial EF.
 if ((Read-Host 'Tras revisar SQL, destino local y respaldo, escribe APLICAR') -ne 'APLICAR') { throw 'No autorizado' }
 dotnet ef database update 20261122015603_AddPrivateRadiographs --project apps/api --no-build
 if ($LASTEXITCODE) { throw 'Migración fallida: mantener API detenida e investigar; no borrar datos' }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import GoogleMap from '../../components/maps/GoogleMap';
+import LeafletMap from '../../components/maps/LeafletMap';
 import { apiUrl } from '../../services/api';
 import { PublicSection } from './PublicSection';
 import { googleMapsLink, validCoordinates } from '../../components/maps/coordinates';
@@ -19,7 +19,7 @@ export default function BranchesSection({ branches: suppliedBranches }: { branch
   if (!branches.length) return null;
   return <PublicSection id="sucursales" eyebrow="CERCA DE TI" title="Nuestras sucursales">
     <div className="public-branches-layout">
-      {branches.some(b => validCoordinates(b.latitude, b.longitude)) && <GoogleMap locations={branches} label="Mapa de nuestras sucursales" className="public-branches-map" />}
+      {branches.some(b => validCoordinates(b.latitude, b.longitude)) && <LeafletMap locations={branches} label="Mapa de nuestras sucursales" className="public-branches-map" />}
       <div className="public-branches-list">{branches.map(branch => {
         const directions = googleMapsLink(branch.latitude, branch.longitude);
         return <article className="public-branch-card" key={branch.id}><h3>{branch.name}</h3>

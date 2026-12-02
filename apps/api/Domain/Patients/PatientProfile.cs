@@ -11,6 +11,7 @@ public sealed class PatientProfile
     public string EmergencyContactPhone { get; set; } = "";
     public string BloodType { get; set; } = "";
     public string? Notes { get; set; }
+    public PatientAdmission? Admission { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -4,7 +4,6 @@ export const documentTypes = [
   { value: 'CI', label: 'Cédula de identidad' },
   { value: 'PASSPORT', label: 'Pasaporte' },
 ] as const;
-export type DocumentType = typeof documentTypes[number]['value'];
 export interface IdentityDocument { documentType?: string | null; documentNumber?: string | null; documentCountryCode?: string | null }
 export const issuingCountries = [
   ['BO', 'Bolivia'], ['AR', 'Argentina'], ['BR', 'Brasil'], ['CL', 'Chile'], ['CO', 'Colombia'],

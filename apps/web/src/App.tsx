@@ -45,7 +45,7 @@ function Workspace() {
     return <Protected permission="payments.view"><Suspense fallback={<p role="status">Cargando cobros…</p>}><CashierPayments /></Suspense></Protected>;
   if (path === '/doctor/charges') return <Protected permission="payments.view">{isDoctor ? <AdminLayout path={path} doctorPortal><ChargesPanel doctor /></AdminLayout> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/inventory') return <Protected permission="inventory.view">{isDoctor ? <AdminLayout path={path} doctorPortal><InventoryPage doctor /></AdminLayout> : <p>Acceso restringido</p>}</Protected>;
-  if (path === '/doctor/patients') return <Protected permission="patients.view">{isDoctor ? <DoctorPatients /> : <p>Acceso restringido</p>}</Protected>;
+  if (path === '/doctor/patients') return <Protected permission="patients.view">{isDoctor ? <DoctorPatients initialQuery={new URLSearchParams(query).get('q') ?? ''} /> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/patient-history') return <Protected permission="clinical_history.view">{isDoctor ? <ClinicalConsultation key={query} patientId={new URLSearchParams(query).get('patient') || 'invalid'} /> : <p>Acceso restringido</p>}</Protected>;
   if (path === '/doctor/consultation')
     return <Protected permission="clinical_history.view">{isDoctor ? <ClinicalConsultation key={query} appointmentId={new URLSearchParams(query).get('appointment') ?? ''} /> : <section className="card"><h1>Acceso restringido</h1></section>}</Protected>;

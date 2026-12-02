@@ -7,4 +7,3 @@ export function PublicSection({ id, eyebrow, title, children, className = '' }: 
     <div className="public-container"><p className="public-eyebrow">{eyebrow}</p><h2 id={`${id}-title`}>{title}</h2>{children}</div>
   </section>;
 }
-export function PublicCard({ children }: { children: ReactNode }) { return <article className="public-card">{children}</article>; }

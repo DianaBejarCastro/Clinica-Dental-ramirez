@@ -25,7 +25,7 @@ it('login conserva R al fallar el logo y permite iniciar sesión', async () => {
 });
 let authenticated = false;
 let loginFails = false;
-const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+const fetchMock = vi.fn(async (input: string | URL | Request) => {
   const path = String(input); let status = 200; let data: unknown = {};
   if (path.endsWith('/refresh')) { status = authenticated ? 200 : 401; data = authenticated ? session : { title: 'Sesión inválida.' }; }
   else if (path.endsWith('/login')) { status = loginFails ? 401 : 200; data = loginFails ? { title: 'Credenciales incorrectas.' } : session; }

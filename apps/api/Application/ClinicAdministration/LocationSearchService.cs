@@ -36,7 +36,8 @@ public sealed class LocationSearchService(IHttpClientFactory clients, IConfigura
             request.Headers.UserAgent.ParseAdd("ClinicaDentalRamirez-BranchLocation/1.0");
             request.Headers.AcceptLanguage.ParseAdd("es");
             using var client = clients.CreateClient("LocationSearch");
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct); timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
             try
             {
                 using var response = await client.SendAsync(request, timeout.Token);
@@ -51,10 +52,13 @@ public sealed class LocationSearchService(IHttpClientFactory clients, IConfigura
                         || !double.TryParse(lat.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var latitude)
                         || !double.TryParse(lon.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var longitude)
                         || !double.IsFinite(latitude) || !double.IsFinite(longitude) || latitude is < -90 or > 90 || longitude is < -180 or > 180) continue;
-                    results.Add(new(name.GetString()!, latitude, longitude)); if (results.Count == 5) break;
+                    results.Add(new(name.GetString()!, latitude, longitude));
+                    if (results.Count == 5) break;
                 }
                 if (cache.Count >= 100) cache.Remove(cache.Keys.First());
-                var value = results.ToArray(); cache[key] = (DateTimeOffset.UtcNow.AddMinutes(5), value); return value;
+                var value = results.ToArray();
+                cache[key] = (DateTimeOffset.UtcNow.AddMinutes(5), value);
+                return value;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new ApiException(504, "La búsqueda tardó demasiado. Inténtalo nuevamente."); }
             catch (HttpRequestException) { throw new ApiException(502, "No se pudo conectar con el servicio de ubicación."); }

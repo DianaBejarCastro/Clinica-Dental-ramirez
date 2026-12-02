@@ -21,5 +21,37 @@ public static class PatientsConfiguration
                 t.HasCheckConstraint("CK_PatientProfiles_BloodType", "\"BloodType\" IN ('','A+','A-','B+','B-','AB+','AB-','O+','O-','UNKNOWN')");
             });
         });
+
+        b.Entity<PatientAdmission>(e => {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.PatientProfileId).IsUnique();
+            e.HasOne(x => x.PatientProfile).WithOne(x => x.Admission).HasForeignKey<PatientAdmission>(x => x.PatientProfileId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.CityOrOrigin).HasMaxLength(200);
+            e.Property(x => x.OfficeAddress).HasMaxLength(500);
+            e.Property(x => x.OfficePhone).HasMaxLength(30);
+            e.Property(x => x.MaritalStatus).HasMaxLength(100);
+            e.Property(x => x.Occupation).HasMaxLength(200);
+            e.Property(x => x.BirthPlace).HasMaxLength(200);
+            e.Property(x => x.FamilyHistory).HasMaxLength(8000);
+            e.Property(x => x.MedicalAlerts).HasMaxLength(8000);
+            e.Property(x => x.ReferredBy).HasMaxLength(500);
+            e.Property(x => x.ConsultationReason).HasMaxLength(8000);
+            e.Property(x => x.Landline).HasMaxLength(30);
+            e.Property(x => x.ContactEmail).HasMaxLength(254);
+            e.Property(x => x.RecordIdentifier).HasMaxLength(100);
+            e.HasIndex(x => x.RecordIdentifier).IsUnique().HasFilter("\"RecordIdentifier\" IS NOT NULL");
+            e.Property(x => x.ReferralKind).HasMaxLength(12);
+            e.HasOne<ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile>().WithMany()
+                .HasForeignKey(x => x.AssignedDentistId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile>().WithMany()
+                .HasForeignKey(x => x.ReferredByDoctorId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Status).HasMaxLength(8).IsRequired();
+            e.Property(x => x.UpdatedByUserId).IsRequired();
+            e.HasOne<ClinicaRamirez.Api.Domain.Identity.User>().WithMany().HasForeignKey(x => x.UpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable("PatientAdmissions", t => {
+                t.HasCheckConstraint("CK_PatientAdmissions_Status", "\"Status\" IN ('DRAFT','COMPLETE') AND \"Draft\" = (\"Status\" = 'DRAFT')");
+                t.HasCheckConstraint("CK_PatientAdmissions_Completed", "(\"Status\" = 'COMPLETE' AND \"CompletedAt\" IS NOT NULL) OR (\"Status\" = 'DRAFT' AND \"CompletedAt\" IS NULL)");
+            });
+        });
     }
 }

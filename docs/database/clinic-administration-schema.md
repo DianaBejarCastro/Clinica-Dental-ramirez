@@ -60,7 +60,6 @@ sin duplicar ni sobrescribir las personalizaciones existentes. No siembra doctor
 ```powershell
 dotnet build
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/initialize-clinic.ps1
-Get-Content database/scripts/verify-clinic.sql | docker compose exec -T postgres psql -U clinica_user -d clinica_ramirez -X -v ON_ERROR_STOP=1
 ```
 
 La base de desarrollo se conserva en el volumen existente, publicada en localhost:5434.

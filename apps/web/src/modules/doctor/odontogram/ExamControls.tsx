@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { Dentition, Exam } from './api';
 import { clinicalDate } from './api';
 export function DentitionTabs({value,onChange,disabled=false}:{value:Dentition;onChange:(v:Dentition)=>void;disabled?:boolean}) {
-  return <fieldset className="odo-dentition" disabled={disabled}><legend>Dentición</legend>{([['PERMANENT','Permanente'],['PRIMARY','Temporal'],['MIXED','Mixta']] as const).map(([mode,name])=><button key={mode} type="button" className={value===mode?'':'secondary'} aria-pressed={value===mode} onClick={()=>onChange(mode)}>{name}</button>)}</fieldset>;
+  return <fieldset className="odo-dentition" disabled={disabled}><legend>Dentición</legend>
+    <button type="button" className={`odo-dentition-option${value==='PERMANENT'?' is-selected':''}`} aria-pressed={value==='PERMANENT'} onClick={()=>onChange('PERMANENT')}>Numeración adulta<br/><small>(FDI 11–48)</small></button>
+    <button type="button" aria-label="Temporal" className={`odo-dentition-option${value==='PRIMARY'?' is-selected':''}`} aria-pressed={value==='PRIMARY'} onClick={()=>onChange('PRIMARY')}>Numeración infantil<br/><small>(FDI 51–85)</small></button>
+    <button type="button" className="secondary odo-extra-dentitions" aria-pressed={value==='MIXED'} onClick={()=>onChange('MIXED')}>Mixta</button>
+  </fieldset>;
 }
 export function ExamHistory({exams,id,disabled,onChange}:{exams:Exam[];id:string;disabled:boolean;onChange:(id:string)=>void}){return <label>Historial de odontogramas<select value={id} disabled={disabled} onChange={e=>onChange(e.target.value)}>{[...exams].sort((a,b)=>b.clinicalDate.localeCompare(a.clinicalDate)).map(e=><option key={e.id} value={e.id}>{clinicalDate(e.clinicalDate)} · {e.status==='DRAFT'?'Borrador':'Finalizado'} · {e.createdByDoctorName}</option>)}</select></label>;}
 export function ExamStatus({exam,dirty}:{exam:Exam;dirty:boolean}){return <div className="odo-status"><strong>{exam.status==='DRAFT'?'DRAFT · Borrador':'FINALIZED · Finalizado'}</strong><span>Fecha clínica: {clinicalDate(exam.clinicalDate)}</span><span>Doctor: {exam.createdByDoctorName}</span>{dirty&&<span>● Cambios sin guardar</span>}</div>;}

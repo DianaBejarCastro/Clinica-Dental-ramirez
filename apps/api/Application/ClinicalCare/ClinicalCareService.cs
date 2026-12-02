@@ -2,6 +2,7 @@
 using ClinicaRamirez.Api.Application.Identity;
 using ClinicaRamirez.Api.Domain.ClinicalCare;
 using ClinicaRamirez.Api.Domain.Appointments;
+using ClinicaRamirez.Api.Domain.Patients;
 using ClinicaRamirez.Api.DTOs;
 using ClinicaRamirez.Api.DTOs.ClinicalCare;
 using ClinicaRamirez.Api.Persistence;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicaRamirez.Api.Application.ClinicalCare;
 
-public sealed class ClinicalCareService(
+public sealed partial class ClinicalCareService(
     AppDbContext db,
     IdentitySupport support,
     FinancialPayments payments)
@@ -765,13 +766,19 @@ public sealed class ClinicalCareService(
                 u.FirstName,
                 u.LastName,
                 age,
+                u.BirthDate,
+                u.Address,
+                u.Id,
                 u.Gender,
                 u.DocumentType,
                 u.DocumentNumber,
                 u.DocumentCountryCode,
                 u.Phone,
                 u.Email,
-                patient.BloodType),
+                patient.BloodType,
+                patient.EmergencyContactName,
+                patient.EmergencyContactPhone,
+                await FirstCompletedConsultation(patient.Id)),
             new(
                 a.Id,
                 a.AppointmentDate,
@@ -788,7 +795,8 @@ public sealed class ClinicalCareService(
             latest == null ? null : await ReviewDto(latest),
             sharedRead || e == null || !await Can("treatments.view")
                 ? null
-                : await PlanDto(e.TreatmentEpisodeId));
+                : await PlanDto(e.TreatmentEpisodeId),
+            await AdmissionDto(await db.PatientAdmissions.AsNoTracking().SingleOrDefaultAsync(x => x.PatientProfileId == patient.Id), patient.Id));
     }
 
     public async Task<ClinicalHistory> History(

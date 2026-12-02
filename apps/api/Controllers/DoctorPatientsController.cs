@@ -52,6 +52,24 @@ public sealed class DoctorPatientsController(AppDbContext db, ChartingAccess acc
             .Select(a => a.Id).FirstAsync(ct);
         return Ok(await clinical.Get(appointment, sharedRead: true));
     }
+    [HttpGet("{patientId:guid}/admission"), RequirePermission("clinical_history.view")]
+    public async Task<ActionResult<PatientAdmissionDto?>> Admission(Guid patientId, CancellationToken ct)
+    {
+        await access.SharedPatient(patientId);
+        return Ok(await clinical.GetAdmission(patientId));
+    }
+
+    [HttpGet("admission-options"), RequirePermission("clinical_history.view")]
+    public async Task<ActionResult<AdmissionOptions>> AdmissionOptions(CancellationToken ct)
+        => Ok(await clinical.GetAdmissionOptions());
+
+    [HttpPut("{patientId:guid}/admission"), RequirePermission("clinical_history.update")]
+    public async Task<ActionResult<PatientAdmissionDto>> SaveAdmission(Guid patientId, [FromBody] PatientAdmissionSaveInput input, CancellationToken ct)
+    {
+        await access.SharedPatient(patientId);
+        return Ok(await clinical.SaveAdmission(patientId, input));
+    }
+
     [HttpGet("{patientId:guid}/history"), RequirePermission("clinical_history.view")]
     public async Task<ActionResult<ClinicalHistory>> SharedTimeline(Guid patientId, CancellationToken ct)
     {

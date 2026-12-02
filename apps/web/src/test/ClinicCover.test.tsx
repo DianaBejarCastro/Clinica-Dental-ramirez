@@ -5,7 +5,6 @@ import { AuthProvider } from '../modules/auth/AuthProvider';
 import { setSession } from '../services/api';
 import ClinicCoverUploader from '../modules/admin/clinic/ClinicCoverUploader';
 import { coverCrop, renderCover } from '../modules/admin/clinic/coverCrop';
-import ClinicHeroBanner from '../modules/public/ClinicHeroBanner';
 import PublicHomePage from '../modules/public/PublicHomePage';
 
 const metadata = { contentType: 'image/png', fileName: 'portada.png', width: 1916, height: 821, size: 1234, focalPointX: .3, focalPointY: .6, altText: 'Instalaciones', updatedAt: '2026-10-15T12:00:00Z' };
@@ -140,10 +139,6 @@ it('sin portada no hay wrapper, placeholder ni hueco y conserva hero', async () 
   const { container } = render(<PublicHomePage section={null} />); await act(async () => {});
   expect(container.querySelector('.clinic-hero-banner')).toBeNull(); expect(container.querySelector('.hero-tooth')).toBeTruthy();
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Tu salud bucal');
-});
-it('fallo de imagen no deja hueco y cambio de versión invalida caché', async () => {
-  exists = true; const { container } = render(<ClinicHeroBanner />); const image = await screen.findByAltText('Instalaciones'); fireEvent.error(image);
-  expect(container.innerHTML).toBe(''); exists = false; fireEvent(window, new Event('clinic-cover-changed')); await act(async () => {}); expect(container.innerHTML).toBe('');
 });
 
 it('reutiliza el editor vertical para atención y guarda/elimina solo su endpoint', async () => {

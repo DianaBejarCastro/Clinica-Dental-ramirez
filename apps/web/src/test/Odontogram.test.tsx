@@ -30,7 +30,7 @@ it('renders 32 permanent teeth in anatomical display order',async()=>{await read
 it('renders 20 primary teeth with correct anatomical order',async()=>{await ready();click('Temporal');expect(screen.getAllByRole('button',{name:/^Diente temporal/})).toHaveLength(20);expect([...document.querySelectorAll('[data-fdi]')].map(e=>Number(e.getAttribute('data-fdi')))).toEqual([55,54,53,52,51,61,62,63,64,65,85,84,83,82,81,71,72,73,74,75]);});
 it('mixed uses exactly 52 unique teeth and four arches',async()=>{await ready();click('Mixta');const teeth=[...document.querySelectorAll('[data-fdi]')];expect(teeth).toHaveLength(52);expect(new Set(teeth.map(t=>t.getAttribute('data-fdi'))).size).toBe(52);expect(document.querySelectorAll('.odo-arch')).toHaveLength(4);});
 it('selects a tooth accessibly',async()=>{await ready();choose();expect(screen.getByRole('button',{name:'Diente 46'}).getAttribute('aria-pressed')).toBe('true');expect(editor().getByRole('heading',{name:'Diente 46'})).toBeTruthy();});
-it('diagram surface selects the correct tooth and backend surface',async()=>{await ready();click('46: Mesial');expect((screen.getByLabelText('Mesial') as HTMLInputElement).checked).toBe(true);});
+it('diagram surface selects the correct tooth and backend surface',async()=>{await ready();click('Diente 46');click('46: Mesial');expect((screen.getByLabelText('Mesial') as HTMLInputElement).checked).toBe(true);});
 it('adds one finding with multiple surfaces and observation',async()=>{await ready();choose();fireEvent.change(screen.getByLabelText('Observación del hallazgo'),{target:{value:'Observación puntual'}});fireEvent.click(screen.getByLabelText('Mesial'));add();click('Guardar borrador');await waitFor(()=>expect(saved).toHaveBeenCalledWith('feb',expect.objectContaining({findings:[expect.objectContaining({surfaceIds:[4,2],observation:'Observación puntual',dentalToothId:46,findingTypeId:3})]})));});
 it('surface finding requires at least one surface',async()=>{await ready();choose();add('3',false);expect(screen.getByRole('alert').textContent).toContain('al menos una superficie');expect(document.querySelectorAll('.odo-history tbody tr')).toHaveLength(0);});
 it('whole tooth allows zero surfaces',async()=>{await ready();choose();add('8',false);expect(screen.getByText('Pieza completa')).toBeTruthy();click('Guardar borrador');await waitFor(()=>expect(saved).toHaveBeenCalledWith('feb',expect.objectContaining({findings:[expect.objectContaining({surfaceIds:[],findingTypeId:8})]})));});
@@ -98,7 +98,7 @@ it('unsaved findings have no fabricated timestamp and mobile cards keep table sc
 
 it('selecting another tooth surface cancels the previous finding edit',async()=>{
  records[0].findings=[{dentalToothId:16,findingTypeId:3,surfaceIds:[2],observation:'Original'}];
- await ready();click('Editar');click('46: Mesial');
+ await ready();click('Editar');click('Diente 46');click('46: Mesial');
  expect(screen.queryByRole('button',{name:'Aplicar cambio'})).toBeNull();
  expect(screen.getByRole('button',{name:'Agregar hallazgo'})).toBeTruthy();
  expect(screen.getByText('Original')).toBeTruthy();

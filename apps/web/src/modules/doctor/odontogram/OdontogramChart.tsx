@@ -25,12 +25,29 @@ function surfacePosition(code:string,tooth:Tooth) {
 }
 export function OdontogramChart({catalogs,mode,findings,selected,surfaces,editable,onTooth,onSurface}:{catalogs:Catalogs;mode:Dentition;findings:Finding[];selected:number|null;surfaces:number[];editable:boolean;onTooth:(id:number)=>void;onSurface:(tooth:number,surface:number)=>void}) {
   const rows: {dentition:Tooth['dentitionClass'];upper:boolean}[]=mode==='MIXED'?[{dentition:'PERMANENT',upper:true},{dentition:'PRIMARY',upper:true},{dentition:'PRIMARY',upper:false},{dentition:'PERMANENT',upper:false}]:[{dentition:mode,upper:true},{dentition:mode,upper:false}];
-  return <div className="odo-chart-scroll" role="region" aria-label="Arcadas dentales, desplazamiento horizontal" tabIndex={0}><div className="odo-arches">{rows.map(row=><section className="odo-arch" key={row.dentition+row.upper} aria-label={`${row.dentition==='PRIMARY'?'Temporal':'Permanente'} ${row.upper?'superior':'inferior'}`}><h3>{row.upper?'Arcada superior':'Arcada inferior'} · {row.dentition==='PRIMARY'?'Temporal':'Permanente'}</h3><div className="odo-teeth">{catalogs.teeth.filter(t=>t.dentitionClass===row.dentition&&[1,2,5,6].includes(t.quadrant)===row.upper&&(t.isActive||findings.some(f=>f.dentalToothId===t.id))).sort((a,b)=>a.displayOrder-b.displayOrder).map(t=>{
-    const entries=findings.filter(f=>f.dentalToothId===t.id);
-    return <div key={t.id} className={`odo-tooth ${selected===t.id?'selected':''}`} data-fdi={t.fdiCode}><button type="button" className="odo-tooth-pick" aria-label={`${t.dentitionClass==='PRIMARY'?'Diente temporal':'Diente'} ${t.fdiCode}`} aria-pressed={selected===t.id} onClick={()=>onTooth(t.id)}><ToothIllustration type={t.toothType}/><strong>{t.fdiCode}</strong></button><div className="odo-surface-diagram">{catalogs.surfaces.map(s=>{
-      const marked=entries.filter(f=>f.surfaceIds.includes(s.id));
-      return <button key={s.id} type="button" className={`odo-surface ${surfacePosition(s.code,t)} ${marked.length?'marked '+findingMark(catalogs.findings.find(x=>x.id===marked[0].findingTypeId)).tone:''}`} disabled={!editable||!s.isActive} aria-label={`${t.fdiCode}: ${s.name}`} aria-pressed={selected===t.id&&surfaces.includes(s.id)} title={marked.map(f=>catalogs.findings.find(x=>x.id===f.findingTypeId)?.name).join(', ')||s.name} onClick={()=>onSurface(t.id,s.id)}>{marked.length?'•':''}</button>;
-    })}</div><div className="odo-markers">{entries.map((f,i)=>{const type=catalogs.findings.find(x=>x.id===f.findingTypeId),mark=findingMark(type);return <span key={i} className={`odo-mark ${mark.tone}`} title={type?.name} aria-label={type?.name}>{mark.symbol}</span>;})}</div></div>;
-  })}</div></section>)}</div></div>;
+  return (
+    <div className="odo-chart-scroll" role="region" aria-label="Arcadas dentales, desplazamiento horizontal" tabIndex={0}>
+      <div className="odo-arches">
+        {rows.map(row=><section className="odo-arch" key={row.dentition+row.upper} aria-label={`${row.dentition==='PRIMARY'?'Temporal':'Permanente'} ${row.upper?'superior':'inferior'}`}>
+          <h3>{row.upper?'Arcada superior':'Arcada inferior'} · {row.dentition==='PRIMARY'?'Temporal':'Permanente'}</h3>
+          <div className="odo-teeth">
+            {catalogs.teeth.filter(t=>t.dentitionClass===row.dentition&&[1,2,5,6].includes(t.quadrant)===row.upper&&(t.isActive||findings.some(f=>f.dentalToothId===t.id))).sort((a,b)=>a.displayOrder-b.displayOrder).map(tooth=>{
+              const entries=findings.filter(f=>f.dentalToothId===tooth.id);
+              return <div key={tooth.id} className={`odo-tooth ${selected===tooth.id?'selected':''} ${[2,3].includes(tooth.quadrant)?'midline-start':''}`} data-fdi={tooth.fdiCode}>
+                <button type="button" className="odo-tooth-pick" aria-label={`${tooth.dentitionClass==='PRIMARY'?'Diente temporal':'Diente'} ${tooth.fdiCode}`} aria-pressed={selected===tooth.id} onClick={()=>onTooth(tooth.id)}><ToothIllustration type={tooth.toothType}/><strong>{tooth.fdiCode}</strong></button>
+                {selected===tooth.id&&<div className="odo-surface-diagram" role="group" aria-label={`Superficies del diente ${tooth.fdiCode}`}>
+                  {catalogs.surfaces.map(surface=>{
+                    const marked=entries.filter(f=>f.surfaceIds.includes(surface.id));
+                    return <button key={surface.id} type="button" className={`odo-surface ${surfacePosition(surface.code,tooth)} ${marked.length?'marked '+findingMark(catalogs.findings.find(x=>x.id===marked[0].findingTypeId)).tone:''}`} disabled={!editable||!surface.isActive} aria-label={`${tooth.fdiCode}: ${surface.name}`} aria-pressed={surfaces.includes(surface.id)} title={marked.map(f=>catalogs.findings.find(x=>x.id===f.findingTypeId)?.name).join(', ')||surface.name} onClick={()=>onSurface(tooth.id,surface.id)}>{marked.length?'•':''}</button>;
+                  })}
+                </div>}
+                <div className="odo-markers">{entries.map((finding,index)=>{const type=catalogs.findings.find(x=>x.id===finding.findingTypeId),mark=findingMark(type);return <span key={index} className={`odo-mark ${mark.tone}`} title={type?.name} aria-label={type?.name}>{mark.symbol}</span>;})}</div>
+              </div>;
+            })}
+          </div>
+        </section>)}
+      </div>
+    </div>
+  );
 }
-export function OdontogramLegend(){return <details className="odo-legend"><summary>Leyenda clínica</summary><p><span className="caries">● Caries · ↗ Extracción indicada</span><span>× Ausente</span><span className="healthy">✓ Sano</span><span className="treatment">Ψ Endodoncia · ⊓ Corona · ⊥ Implante · ◆ Otro hallazgo</span></p><small>Los marcadores identifican hallazgos. Selecciona una pieza para consultar su descripción y superficies.</small></details>;}
+export function OdontogramLegend(){return <div className="odo-legend" aria-label="Leyenda clínica"><strong>Leyenda clínica</strong><span className="healthy">✓ <b>Sano</b></span><span className="caries">▨ <b>Caries</b></span><span className="odo-filling">▣ <b>Obturación</b></span><span className="odo-crown">⌒ <b>Corona</b></span><span className="treatment">♙ <b>Implante</b></span><span className="missing">× <b>Ausente</b></span><span className="odo-other">◆ <b>Otro</b></span></div>;}

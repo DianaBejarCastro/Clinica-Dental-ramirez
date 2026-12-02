@@ -47,3 +47,124 @@
 /* Keep table intrinsic width inside the history scroller. */
 .odo-history { contain:inline-size; }
 @media(min-width:601px){.odo-history table{min-width:960px}.odo-history td:nth-child(4){min-width:180px}}
+
+/* Clinical odontogram screen, scoped to this panel only. */
+.odo-clinical-screen{container-type:inline-size;min-width:0;max-width:100%;padding:0!important;overflow:hidden;border:1px solid #d5e4e6;border-radius:8px;background:#f6fafb;color:#173b40;}
+.odo-clinical-screen :is(button,input,select,textarea){font:inherit;letter-spacing:0;}
+.odo-toolbar{min-height:54px;display:flex;align-items:center;gap:14px;padding:7px 12px;border-bottom:1px solid #d5e4e6;background:#fff;}
+.odo-search{position:relative;flex:1 1 330px;max-width:460px;min-width:120px;margin:0;}
+.odo-search>svg{position:absolute;left:11px;top:10px;width:17px;height:17px;fill:none;stroke:#237578;stroke-width:1.8;pointer-events:none;}
+.odo-search label{display:block;margin:0;}
+.odo-search .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
+.odo-search input{box-sizing:border-box;width:100%;height:36px;padding:0 10px 0 36px;border:1px solid #d0dfe1;border-radius:6px;background:#fff;color:#203e43;font-size:.74rem;}
+.odo-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto;min-width:0;}
+.odo-toolbar-actions button{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;font-size:.7rem;}
+.odo-toolbar-actions button svg,.odo-digital-label svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;flex:none;}
+.odo-digital-label{display:inline-flex;align-items:center;gap:6px;padding:0 7px;color:#176f72;font-size:.7rem;font-weight:700;white-space:nowrap;}
+.odo-page-title{min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 13px;border-bottom:1px solid #e6eeee;background:#fff;}
+.odo-page-title-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:5px;background:#dcf4f3;color:#148c8f;flex:none;}
+.odo-page-title-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;}
+.odo-page-title h1{margin:0;color:#142e42;font-size:1.08rem;line-height:1.15;}
+.odo-page-title p{margin:3px 0 0;color:#64777a;font-size:.69rem;}
+.odo-patient-strip{min-height:74px;display:flex;align-items:center;gap:12px;margin:10px 12px;padding:8px 12px;border:1px solid #d4e4e4;border-radius:7px;background:#f1f9f8;}
+.odo-patient-avatar{width:48px;height:48px;display:grid;place-items:center;overflow:hidden;border:2px solid #d6f1ef;border-radius:50%;background:#c9ebeb;color:#147d80;font-weight:750;flex:none;}
+.odo-patient-avatar img{width:100%;height:100%;object-fit:cover;}
+.odo-patient-name{display:grid;gap:5px;min-width:145px;}
+.odo-patient-name>strong{font-size:.85rem;color:#1d3444;}
+.odo-patient-name>span,.odo-patient-age{font-size:.66rem;color:#50666b;white-space:nowrap;}
+.odo-patient-name>span b{display:inline-block;padding:2px 9px;border-radius:12px;background:#ccf2d5;color:#18713c;font-size:.64rem;}
+.odo-patient-age{padding:0 12px;border-left:1px solid #b9d1d2;white-space:nowrap;}
+.odo-patient-alerts{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;margin-left:auto;min-width:0;}
+.odo-patient-alerts>strong{margin-right:3px;font-size:.68rem;}
+.odo-alert-chip{max-width:210px;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:16px;font-size:.65rem;line-height:1.2;overflow-wrap:anywhere;}
+.odo-alert-chip:before{content:"";width:13px;height:13px;flex:none;background-repeat:no-repeat;background-position:center;background-size:contain;}
+.odo-allergy{background:#ffe5e8;color:#8f2632}.odo-allergy:before{content:"✳";font-size:13px;}
+.odo-medication{background:#fff0d6;color:#815315}.odo-medication:before{content:"◇";font-size:15px;}
+.odo-risk{background:#d9f3dc;color:#23663b}.odo-risk:before{content:"✓";font-size:13px;}
+.odo-reference-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(255px,1fr);align-items:start;gap:10px;margin:0 12px 10px;}
+.odo-chart-card,.odo-info-card,.odo-form-card{min-width:0;border:1px solid #d7e4e5;border-radius:7px;background:#fff;overflow:hidden;}
+.odo-section-heading{min-height:48px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid #cee4e3;background:#dff3f2;color:#176f72;}
+.odo-section-heading>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;flex:none;}
+.odo-section-heading h2{margin:0;font-size:.83rem;}
+.odo-status-badge{padding:4px 8px;border-radius:12px;background:#d9f3dc;color:#23663b;font-size:.61rem;font-weight:700;white-space:nowrap;}
+.odo-status-finalized{background:#e8eff0;color:#52686e;}
+.odo-section-heading .odo-dentition{flex:1 1 auto;min-width:250px;min-height:0;display:flex;justify-content:center;gap:5px;margin:0;padding:0;border:0;}
+.odo-section-heading .odo-dentition legend{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+.odo-section-heading .odo-dentition-option{min-height:34px;padding:3px 8px;font-size:.61rem;}
+.odo-section-heading .odo-dentition-option small{margin:0;font-size:.55rem;}
+.odo-section-heading .odo-extra-dentitions{position:static;margin:0;padding:3px 8px;min-height:34px;flex:none;font-size:.61rem;}
+.odo-section-heading .odo-extra-dentitions button{position:static;min-height:34px;padding:3px 8px;font-size:.61rem;}
+.odo-section-heading>label{margin-left:auto;width:min(175px,23%);font-size:0;}
+.odo-section-heading select{box-sizing:border-box;width:100%;height:28px;margin-top:0;border:1px solid #d3e2e4;border-radius:5px;background:#fff;padding:3px 6px;font-size:.61rem;}
+.odo-status{min-height:36px;align-items:center;margin:8px 10px;padding:6px 10px;border-radius:6px;font-size:.65rem;}
+.odo-dentition{min-height:50px;display:flex;align-items:center;gap:6px;margin:7px 10px;padding:5px 9px;border:1px solid #dce7e9;border-radius:5px;}
+.odo-dentition legend{padding:0 4px;font-size:.64rem;}
+.odo-dentition-option{min-height:34px;padding:4px 9px;border:1px solid #d7e6e7;border-radius:4px;background:#fff;color:#276e72;font-size:.64rem;line-height:1.1;}
+.odo-dentition-option small{font-size:.58rem;}
+.odo-dentition-option.is-selected{border-color:#7eb9b8;background:#8fc4c1;color:#fff;font-weight:700;}
+.odo-extra-dentitions{position:relative;margin-left:auto;font-size:.62rem;}
+.odo-extra-dentitions summary{cursor:pointer;color:#177b7d;}
+.odo-extra-dentitions button{position:absolute;z-index:3;right:0;top:20px;min-width:100px;}
+.odo-chart-card>.odo-legend{min-height:30px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:4px 10px 7px;padding:4px 6px;border:0;border-radius:0;background:transparent;font-size:.59rem;}
+.odo-legend strong{color:#176f72;}.odo-legend span{white-space:nowrap;}.odo-legend b{font-weight:500;color:#3b5960;}
+.odo-filling{color:#2477c8}.odo-crown{color:#a348d4}.odo-other{color:#315c9b}
+.odo-chart-card>.odo-chart-scroll{margin:0 10px 10px;padding:8px 5px;border-radius:6px;background:linear-gradient(#fbfdfd,#f5f9f9);}
+.odo-chart-card .odo-arch{position:relative;}
+.odo-chart-card .odo-arch h3{margin:2px 0 4px;color:#536c72;font-size:.69rem;}
+.odo-chart-card .odo-tooth{position:relative;width:39px;flex-basis:39px;padding:1px;border-width:1px;border-radius:5px;}
+.odo-chart-card .odo-tooth.midline-start{margin-left:11px;border-left:1px solid #9aafb3;}
+.odo-chart-card .odo-tooth-svg{width:30px;height:34px;}
+.odo-chart-card .odo-surface-diagram{width:30px;height:30px;margin:2px auto;}
+.odo-chart-card .odo-surface.center{left:9px;top:9px;width:12px;height:12px;}
+.odo-chart-card .odo-surface.top,.odo-chart-card .odo-surface.bottom{width:30px;height:9px;}
+.odo-chart-card .odo-surface.left,.odo-chart-card .odo-surface.right{top:9px;width:9px;height:12px;}
+.odo-chart-card .odo-tooth-pick strong{font-size:.64rem;}
+.odo-chart-card .odo-markers{min-height:9px;}
+.odo-context-cards{display:grid;gap:8px;min-width:0;}
+.odo-info-card h2{min-height:32px;margin:0;padding:8px 10px;border-bottom:1px solid #cfe4e3;background:#dff3f2;color:#176f72;font-size:.77rem;}
+.odo-info-card>p{margin:0;padding:9px 10px;color:#435e64;font-size:.68rem;line-height:1.45;overflow-wrap:anywhere;}
+.odo-info-card>p+p{padding-top:0;}
+.odo-info-card>textarea{box-sizing:border-box;width:calc(100% - 18px);min-height:54px;margin:8px 9px 10px;padding:6px 8px;border:1px solid #d5e0e2;border-radius:5px;background:#fff;color:#405b62;font-size:.65rem;line-height:1.35;resize:vertical;}
+.odo-info-card>textarea:disabled{background:#fff;color:#405b62;opacity:1;}
+.odo-info-card .clinical-summary{padding:7px 10px;font-size:.66rem;overflow-wrap:anywhere;}
+.odo-info-card .clinical-summary>p:first-child{margin-top:0;color:#60747a;}
+.odo-info-card .clinical-summary h3{margin:7px 0 3px;font-size:.68rem;}
+.odo-info-card .clinical-summary ul{margin:0;padding-left:17px;}
+.odo-info-card .clinical-summary li{margin:2px 0;}
+.odo-form-card{margin:0 12px 10px;}
+.odo-form-card>h2{min-height:34px;display:flex;align-items:center;gap:8px;margin:0;padding:7px 10px;border-bottom:1px solid #cfe4e3;background:#dff3f2;color:#173749;font-size:.84rem;}
+.odo-form-card>h2>span{color:#168b8f;font-size:.79rem;}
+.odo-unsupported-fields{margin:0;padding:8px 10px 9px;border:0;}
+.odo-unsupported-fields:disabled{opacity:1;}
+.odo-symptom-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;}
+.odo-symptom-grid>fieldset,.odo-symptom-grid>label{min-width:0;min-height:76px;margin:0;padding:6px;border:1px solid #e0e9ea;border-radius:6px;background:#fbfdfd;font-size:.62rem;}
+.odo-symptom-grid legend{padding:0 3px;font-size:.63rem;font-weight:700;}
+.odo-symptom-grid label{display:flex;flex-direction:row;align-items:center;gap:4px;margin:4px 0;color:#435e64;line-height:1.2;min-height:20px;}
+.odo-symptom-grid input,.odo-option-columns input{width:13px;height:13px;margin:0;accent-color:#078d8c;}
+.odo-symptom-grid select{width:100%;height:30px;margin-top:8px;border:1px solid #d7e2e4;border-radius:5px;background:#fff;font-size:.62rem;}
+.odo-symptom-grid fieldset:disabled,.odo-symptom-grid label:has(input:disabled){color:#435e64;}
+.odo-symptom-grid>fieldset:nth-of-type(3){display:grid;grid-template-columns:1fr 1fr;align-content:center;}
+.odo-symptom-grid>fieldset:nth-of-type(3)>legend{grid-column:1/-1;}
+.odo-symptom-grid>fieldset:nth-of-type(3)>label{font-size:.59rem;}
+.odo-unsupported-fields>p{margin:6px 0 0;color:#718487;font-size:.59rem;}
+.odo-diagnosis-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.odo-diagnosis-grid .odo-form-card{margin:0 12px 10px;}
+.odo-diagnosis-grid .odo-form-card:first-child{margin-right:0;}
+.odo-diagnosis-grid .odo-form-card:last-child{margin-left:0;}
+.odo-option-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:6px 9px;}
+.odo-option-columns>label{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;min-width:0;color:#435e64;font-size:.62rem;line-height:1.2;}
+.odo-other-specialty{min-width:80px;width:38%;height:25px;padding:3px 6px;border:1px solid #d5e1e3;border-radius:4px;background:#fff;font-size:.61rem;}
+.odo-observations{margin-top:0;}
+.odo-observations>h2>svg{width:17px;height:17px;fill:none;stroke:#168b8f;stroke-width:1.7;}
+.odo-observations textarea{box-sizing:border-box;width:calc(100% - 18px);min-height:50px;margin:8px 9px 10px;padding:7px 9px;border:1px solid #d4e0e2;border-radius:5px;background:#fff;font-size:.66rem;resize:vertical;}
+.odo-observations>p{margin:8px 10px;color:#536c72;font-size:.68rem;}
+.odo-bottom-actions{display:flex;justify-content:flex-end;margin:0 12px 10px;}
+.odo-empty-state{padding:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.odo-empty-state p{margin:0;color:#52686e;font-size:.7rem;}
+.odo-selected-tooth{margin:8px 10px;}
+@container (max-width:1000px){.odo-reference-main{grid-template-columns:minmax(0,1fr)}.odo-context-cards{grid-template-columns:repeat(3,minmax(0,1fr));}.odo-symptom-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.odo-section-heading{flex-wrap:wrap;}.odo-section-heading .odo-dentition{flex:1 1 100%;order:3;}.odo-section-heading>label{width:min(230px,42%);}}
+@container (max-width:700px){.odo-context-cards{grid-template-columns:minmax(0,1fr)}.odo-diagnosis-grid{grid-template-columns:minmax(0,1fr);gap:0}.odo-diagnosis-grid .odo-form-card:first-child,.odo-diagnosis-grid .odo-form-card:last-child{margin:0 12px 10px}.odo-symptom-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@container (max-width:500px){.odo-toolbar{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;min-width:0;padding:8px;gap:7px}.odo-toolbar-actions{box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;max-width:100%;min-width:0;margin:0}.odo-toolbar-actions .odo-digital-label{grid-column:1/-1;justify-self:start;margin:0}.odo-toolbar-actions button{box-sizing:border-box;min-width:0;width:100%;height:auto;min-height:40px;padding:5px 3px;font-size:.54rem;line-height:1.1;white-space:normal;overflow-wrap:anywhere}.odo-toolbar-actions button svg{display:none}.odo-search{box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0}}
+@media(max-width:700px){.odo-toolbar{align-items:flex-start;flex-wrap:wrap}.odo-search{flex:1 1 100%;max-width:none}.odo-toolbar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap}.odo-digital-label{margin-right:auto}.odo-reference-main{grid-template-columns:minmax(0,1fr)}.odo-context-cards{grid-template-columns:minmax(0,1fr)}.odo-diagnosis-grid{grid-template-columns:minmax(0,1fr);gap:0}.odo-diagnosis-grid .odo-form-card:first-child,.odo-diagnosis-grid .odo-form-card:last-child{margin:0 12px 10px}.odo-symptom-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.odo-patient-strip{align-items:flex-start;flex-wrap:wrap}.odo-patient-alerts{flex:1 1 100%;justify-content:flex-start}.odo-arches{width:max-content}.odo-chart-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.odo-chart-card .odo-tooth{width:54px;flex-basis:54px;}}
+@media(max-width:390px){.odo-toolbar{box-sizing:border-box;min-width:0;width:100%;padding-inline:8px;gap:7px}.odo-toolbar-actions{box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;max-width:100%;min-width:0;margin:0;flex:1 1 100%;}.odo-toolbar-actions .odo-digital-label{grid-column:1/-1;justify-self:start;margin:0}.odo-toolbar-actions button{box-sizing:border-box;min-width:0;width:100%;height:auto;min-height:40px;padding:5px 3px;font-size:.54rem;line-height:1.1;white-space:normal;overflow-wrap:anywhere}.odo-toolbar-actions button svg{display:none}.odo-search{box-sizing:border-box;width:100%;max-width:none;min-width:0;flex:1 1 100%;}.odo-page-title{align-items:flex-start}.odo-page-title h1{font-size:.95rem}.odo-page-title p{overflow-wrap:anywhere}.odo-patient-strip{margin:8px;padding:7px}.odo-patient-name{min-width:0;flex:1}.odo-patient-age{padding:0 7px}.odo-alert-chip{max-width:100%;font-size:.6rem}.odo-symptom-grid{grid-template-columns:minmax(0,1fr)}.odo-option-columns{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:auto}.odo-chart-card .odo-tooth{width:52px;flex-basis:52px;}}
+@media print{.odo-toolbar,.odo-bottom-actions,.odo-extra-dentitions{display:none!important}.odo-clinical-screen{overflow:visible;border:0;box-shadow:none}.odo-reference-main{grid-template-columns:2fr 1fr}.odo-chart-scroll{overflow:visible}.odo-chart-scroll .odo-arches{width:max-content;}}

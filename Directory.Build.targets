@@ -1,0 +1,13 @@
+<Project>
+  <!-- Opt in with -p:IncludeSkiaSharpNativeDebugSymbols=true for native Skia debugging. -->
+  <Target Name="ExcludeSkiaSharpNativeDebugSymbols"
+          AfterTargets="ResolvePackageAssets"
+          Condition="'$(IncludeSkiaSharpNativeDebugSymbols)' != 'true'">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+          Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'SkiaSharp.NativeAssets.Win32' and '%(RuntimeTargetsCopyLocalItems.Filename)' == 'libSkiaSharp' and '%(RuntimeTargetsCopyLocalItems.Extension)' == '.pdb'" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
+          Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'SkiaSharp.NativeAssets.Win32' and '%(NativeCopyLocalItems.Filename)' == 'libSkiaSharp' and '%(NativeCopyLocalItems.Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>

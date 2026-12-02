@@ -1,15 +1,7 @@
 # PostgreSQL
 
-> Las notas siguientes corresponden a la infraestructura v0.1.x. Para las siete tablas de identidad de v0.2.0 consultar [identity-schema.md](identity-schema.md).
+PostgreSQL 18. La configuración se suministra por entorno; no se distribuyen bases ni credenciales. Entre contenedores PostgreSQL usa el puerto 5432. El puerto del host lo controla POSTGRES_PORT; los scripts locales initialize-* esperan localhost:5434.
 
-PostgreSQL 18, base clinica_ramirez, usuario clinica_user. Contraseña mediante entorno.
-El volumen postgres_data se monta en /var/lib/postgresql para la estructura de PostgreSQL 18.
-El puerto del host es configurable mediante POSTGRES_PORT; entre contenedores siempre es 5432.
+El modelo vigente está en AppDbContext y las configuraciones de apps/api/Persistence. Conservar todas las migraciones de apps/api/Persistence/Migrations. Las migraciones y los seeds se ejecutan explícitamente, siguiendo la guía raíz y la [guía de despliegue](../deployment.md).
 
-AppDbContext está vacío. No hay entidades, tablas clínicas ni migraciones.
-La imagen de PostgreSQL crea únicamente la base y el usuario iniciales.
-Cambiar las variables de inicialización no cambia credenciales de un volumen existente.
-
-database/scripts reserva scripts revisables. database/backups conserva solo .gitkeep en Git.
-No almacenar copias clínicas o credenciales en el repositorio.
-No usar docker compose down -v si se necesita conservar los datos.
+Consultar el [modelo de identidad](identity-schema.md) y el [modelo administrativo](clinic-administration-schema.md). Cambiar las variables de inicialización no cambia las credenciales de un volumen existente. No eliminar volúmenes con datos; almacenar respaldos privados fuera del paquete de aplicación.

@@ -1,6 +1,6 @@
 # Autenticación y autorización v0.2.0
 
-Identidad es un módulo del monolito ASP.NET Core; React está separado. Controllers exponen DTOs, Application implementa los casos de uso y Persistence conserva el modelo relacional. No hay módulos clínicos implementados.
+Identidad es un módulo del monolito ASP.NET Core; React está separado. Controllers exponen DTOs, Application implementa los casos de uso y Persistence conserva el modelo relacional. Los módulos clínicos utilizan estos controles de identidad y permisos.
 
 ## Sesiones
 

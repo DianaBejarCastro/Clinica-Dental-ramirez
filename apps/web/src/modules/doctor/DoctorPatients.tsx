@@ -7,9 +7,9 @@ import './doctor-patients.css';
 
 type Patient = { id:string; firstName:string; lastName:string; documentType:string|null; documentNumber:string|null; documentCountryCode:string|null; phone:string|null };
 type Results = { items:Patient[]; total:number; page:number; pageSize:number };
-export default function DoctorPatients() {
+export default function DoctorPatients({initialQuery='' }: {initialQuery?: string}) {
   const can=usePermissions();
-  const [search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1);
+  const [search,setSearch]=useState(initialQuery),[query,setQuery]=useState(initialQuery),[page,setPage]=useState(1);
   const [data,setData]=useState<Results|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   useEffect(()=>{const timer=window.setTimeout(()=>{setQuery(search.trim());setPage(1);},300);return()=>window.clearTimeout(timer);},[search]);
   useEffect(()=>{
