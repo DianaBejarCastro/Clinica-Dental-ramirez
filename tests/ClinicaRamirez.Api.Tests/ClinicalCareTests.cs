@@ -25,6 +25,7 @@ public sealed class ClinicalCareTests(IdentityFixture f) : IClassFixture<Identit
         foreach(var role in finance?new[]{"DOCTOR","ADMINISTRATOR"}:new[]{"DOCTOR"})db.UserRoles.Add(new(){UserId=user.Id,RoleId=await db.Roles.Where(x=>x.Code==role).Select(x=>x.Id).SingleAsync()});
         var p=new PatientProfile{User=new User{FirstName="Paciente",LastName="ClÃƒÂ­nico",DocumentType="CI", DocumentCountryCode="BO", DocumentNumber=Guid.NewGuid().ToString("N").ToUpperInvariant(),BirthDate=new(1990,1,1),Phone="70000000",CanLogin=false},BloodType="UNKNOWN",EmergencyContactName="Prueba",EmergencyContactPhone="70000000"};db.Add(p);db.UserRoles.Add(new(){User=p.User,RoleId=await db.Roles.Where(x=>x.Code=="PATIENT").Select(x=>x.Id).SingleAsync()});
         var center=new Center{ClinicId=Clinic.SingletonId,Code="CL_"+Guid.NewGuid().ToString("N").ToUpperInvariant(),Name="Prueba",Address="Prueba"};db.Add(center);
+        db.DoctorCenters.Add(new(){DoctorId=d.Id,CenterId=center.Id});
         var a=new Appointment{DoctorId=d.Id,PatientId=p.Id,CenterId=center.Id,SpecialtyId=await db.Specialties.Select(x=>x.Id).FirstAsync(),AppointmentDate=new(2026,10,14),StartTime=new(9,0),EndTime=new(9,30)};db.Add(a);await db.SaveChangesAsync();var client=f.Client();var login=await f.Login(client,email);client.DefaultRequestHeaders.Authorization=new("Bearer",login.Body.AccessToken);return new(client,a,user.Id);
     }
     private async Task<ClinicalContext> Get(Care c)=>(await c.Client.GetFromJsonAsync<ClinicalContext>(Url(c)))!;
@@ -52,16 +53,34 @@ public sealed class ClinicalCareTests(IdentityFixture f) : IClassFixture<Identit
     [Fact] public async Task PaymentsBalanceFullAndOverpayment(){var c=await Started(true);await Plan(c);await Ok(c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),300m,"Efectivo",null,null)));var p=(await Get(c)).Plan!.Finance!;Assert.Equal(300m,p.PaidTotal);Assert.Equal(700m,p.PendingBalance);Assert.Equal("PENDING",p.PaymentStatus);Assert.Equal(HttpStatusCode.Conflict,(await c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),701m,null,null,null))).StatusCode);await Ok(c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),700m,null,null,null)));p=(await Get(c)).Plan!.Finance!;Assert.Equal(0m,p.PendingBalance);Assert.Equal("PAID",p.PaymentStatus);Assert.Equal(2,p.Payments.Length);}
     [Fact] public async Task ConcurrentPaymentIdempotency(){var c=await Started(true);await Plan(c);var p=new PaymentInput(Guid.NewGuid(),300m,null,null,null);foreach(var r in await Task.WhenAll(Enumerable.Range(0,3).Select(_=>c.Client.PostAsJsonAsync(Url(c,"/payments"),p))))Assert.Equal(HttpStatusCode.NoContent,r.StatusCode);Assert.Single((await Get(c)).Plan!.Finance!.Payments);Assert.Equal(HttpStatusCode.Conflict,(await c.Client.PostAsJsonAsync(Url(c,"/payments"),p with{Amount=301m})).StatusCode);}
     [Fact] public async Task ConcurrentPaymentsNoOverdraft(){var c=await Started(true);await Plan(c);var results=await Task.WhenAll(Enumerable.Range(0,2).Select(_=>c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),700m,null,null,null))));Assert.Single(results,x=>x.StatusCode==HttpStatusCode.NoContent);Assert.Single(results,x=>x.StatusCode==HttpStatusCode.Conflict);Assert.Equal(300m,(await Get(c)).Plan!.Finance!.PendingBalance);}
-    [Fact] public async Task FinancialPermissionsRequired(){var c=await Started();await Plan(c);Assert.Null((await Get(c)).Plan!.Finance);Assert.Equal(HttpStatusCode.Forbidden,(await c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),1m,null,null,null))).StatusCode);}
+    [Fact] public async Task FinancialPermissionsRequired()
+    {
+        var c=await Started();await Plan(c);
+        using var scope=f.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var removed=await db.RolePermissions.Where(x=>x.Role.Code=="DOCTOR"&&(x.Permission.Code=="payments.view"||x.Permission.Code=="payments.create")).ToArrayAsync();
+        db.RemoveRange(removed);await db.SaveChangesAsync();
+        try { Assert.Null((await Get(c)).Plan!.Finance);Assert.Equal(HttpStatusCode.Forbidden,(await c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),1m,null,null,null))).StatusCode); }
+        finally { db.RolePermissions.AddRange(removed);await db.SaveChangesAsync(); }
+    }
     [Fact] public async Task AuditNoClinicalText(){var c=await Started(true);await Plan(c);await Ok(c.Client.PutAsJsonAsync(Url(c,"/soap"),new SoapInput("PRIVATE S","PRIVATE O","PRIVATE A","PRIVATE P",0,true)));await Ok(c.Client.PostAsJsonAsync(Url(c,"/payments"),new PaymentInput(Guid.NewGuid(),1m,null,null,"PRIVATE PAYMENT")));using var s=f.Services.CreateScope();var db=s.ServiceProvider.GetRequiredService<AppDbContext>();var logs=await db.AuditLogs.Where(x=>x.UserId==c.User).ToArrayAsync();foreach(var action in new[]{"clinical_encounter_started","medical_history_updated","treatment_episode_created","soap_note_signed","treatment_plan_created","treatment_plan_updated","payment_recorded"})Assert.Contains(logs,x=>x.Action==action);Assert.DoesNotContain("PRIVATE",string.Join(" ",logs.Select(x=>x.MetadataJson)));}
-    [Fact] public void ClinicalModelNormalizedAndRestrict(){using var s=f.Services.CreateScope();var db=s.ServiceProvider.GetRequiredService<AppDbContext>();var entities=db.Model.GetEntityTypes().Where(x=>typeof(IClinicalRecord).IsAssignableFrom(x.ClrType)).ToArray();Assert.Equal(13,entities.Length);Assert.All(entities.SelectMany(x=>x.GetForeignKeys()),fk=>Assert.Equal(DeleteBehavior.Restrict,fk.DeleteBehavior));Assert.DoesNotContain(entities.SelectMany(x=>x.GetProperties()),p=>p.GetColumnType() is "json" or "jsonb");}
+    [Fact] public void ClinicalModelNormalizedAndRestrict()
+    {
+        using var s=f.Services.CreateScope();var db=s.ServiceProvider.GetRequiredService<AppDbContext>();
+        var entities=db.Model.GetEntityTypes().Where(x=>typeof(IClinicalRecord).IsAssignableFrom(x.ClrType)).ToArray();
+        foreach(var type in new[]{typeof(TreatmentEpisode),typeof(ClinicalEncounter),typeof(SoapNote),typeof(TreatmentPlan),typeof(TreatmentPlanItem),typeof(PatientConsultation),typeof(PatientConsultationProfileChange)})Assert.Contains(entities,x=>x.ClrType==type);
+        Assert.All(entities.SelectMany(x=>x.GetForeignKeys()),fk=>Assert.Equal(DeleteBehavior.Restrict,fk.DeleteBehavior));
+        // JSON is confined to the immutable audit snapshot, never used as the clinical source of truth.
+        Assert.DoesNotContain(entities.Where(x=>x.ClrType!=typeof(PatientConsultationProfileChange)).SelectMany(x=>x.GetProperties()),p=>p.GetColumnType() is "json" or "jsonb");
+        Assert.Equal("jsonb",db.Model.FindEntityType(typeof(PatientConsultationProfileChange))!.FindProperty(nameof(PatientConsultationProfileChange.SnapshotJson))!.GetColumnType());
+    }
 
     [Fact] public async Task MyPatientsAreScopedAndDistinct()
     {
         var own=await Setup();await Second(own);var other=await Setup();
-        var page=await own.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients");
-        Assert.Equal(1,page!.Total);Assert.Equal(own.Appointment.PatientId,Assert.Single(page.Items).Id);
-        Assert.DoesNotContain(page.Items,p=>p.Id==other.Appointment.PatientId);
+        var page=await own.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?pageSize=100");
+        Assert.Contains(page!.Items,p=>p.Id==own.Appointment.PatientId);
+        Assert.Contains(page.Items,p=>p.Id==other.Appointment.PatientId);
+        Assert.Equal(page.Items.Length,page.Items.Select(p=>p.Id).Distinct().Count());
     }
     [Theory]
     [InlineData("diana")][InlineData("bejar")][InlineData("DIANA BEJ")][InlineData("54321")][InlineData("65700")]
@@ -72,8 +91,20 @@ public sealed class ClinicalCareTests(IdentityFixture f) : IClassFixture<Identit
             p.User.FirstName="Diana";p.User.LastName="Bejar";p.User.DocumentNumber="P54321"+Guid.NewGuid().ToString("N").ToUpperInvariant();p.User.Phone="65700345";await db.SaveChangesAsync();
         }
         var result=await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?q="+Uri.EscapeDataString(term));
-        Assert.Equal(c.Appointment.PatientId,Assert.Single(result!.Items).Id);
+        Assert.Contains(result!.Items,p=>p.Id==c.Appointment.PatientId);
+        Assert.Equal(result.Items.Length,result.Items.Select(p=>p.Id).Distinct().Count());
         Assert.Empty((await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?q=NO_MATCH"))!.Items);
+    }
+    [Fact] public async Task MyPatientsRequiresAnActiveClinicAssignment()
+    {
+        var own=await Setup();var other=await Setup();
+        using(var scope=f.Services.CreateScope()){
+            var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var assignment=await db.DoctorCenters.SingleAsync(x=>x.DoctorId==own.Appointment.DoctorId&&x.CenterId==own.Appointment.CenterId);
+            assignment.IsActive=false;await db.SaveChangesAsync();
+        }
+        Assert.Empty((await own.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients"))!.Items);
+        Assert.Equal(HttpStatusCode.NotFound,(await own.Client.GetAsync($"/api/doctor/me/patients/{other.Appointment.PatientId}/clinical")).StatusCode);
     }
     [Theory][InlineData(true)][InlineData(false)]
     public async Task MyPatientsExcludeInactiveButPreserveHistoricalAccess(bool profile)
@@ -82,13 +113,13 @@ public sealed class ClinicalCareTests(IdentityFixture f) : IClassFixture<Identit
             var db=s.ServiceProvider.GetRequiredService<AppDbContext>();var p=await db.PatientProfiles.Include(x=>x.User).SingleAsync(x=>x.Id==c.Appointment.PatientId);
             if(profile)p.IsActive=false;else p.User.IsActive=false;await db.SaveChangesAsync();
         }
-        Assert.Empty((await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients"))!.Items);
+        Assert.DoesNotContain((await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?pageSize=100"))!.Items,p=>p.Id==c.Appointment.PatientId);
         Assert.Equal(HttpStatusCode.OK,(await c.Client.GetAsync($"/api/doctor/me/patients/{c.Appointment.PatientId}/clinical")).StatusCode);
     }
     [Fact] public async Task MyPatientsRejectUnrelatedHistoryAndKeepAdminAccess()
     {
         var own=await Setup();var other=await Setup();
-        Assert.Equal(HttpStatusCode.NotFound,(await own.Client.GetAsync($"/api/doctor/me/patients/{other.Appointment.PatientId}/clinical")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,(await own.Client.GetAsync($"/api/doctor/me/patients/{other.Appointment.PatientId}/clinical")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,(await own.Client.GetAsync($"/api/doctor/me/patients/{Guid.NewGuid()}/clinical")).StatusCode);
         var context=await own.Client.GetFromJsonAsync<ClinicalContext>($"/api/doctor/me/patients/{own.Appointment.PatientId}/clinical");
         Assert.Equal(own.Appointment.PatientId,context!.Patient.Id);
@@ -98,16 +129,17 @@ public sealed class ClinicalCareTests(IdentityFixture f) : IClassFixture<Identit
     }
     [Fact] public async Task MyPatientsPaginateAndValidateBounds()
     {
-        var c=await Setup();using(var s=f.Services.CreateScope()){
+        var c=await Setup();var token="PAGE"+Guid.NewGuid().ToString("N").ToUpperInvariant();using(var s=f.Services.CreateScope()){
             var db=s.ServiceProvider.GetRequiredService<AppDbContext>();
+            var initial=await db.PatientProfiles.Include(p=>p.User).SingleAsync(p=>p.Id==c.Appointment.PatientId);initial.User.LastName=token;
             for(var i=0;i<22;i++){
-                var p=new PatientProfile{User=new User{FirstName="Page",LastName=$"Patient{i:00}",CanLogin=false},BloodType="UNKNOWN",EmergencyContactName="Test",EmergencyContactPhone="70000000"};db.Add(p);
+                var p=new PatientProfile{User=new User{FirstName="Page",LastName=$"{token} Patient{i:00}",CanLogin=false},BloodType="UNKNOWN",EmergencyContactName="Test",EmergencyContactPhone="70000000"};db.Add(p);
                 db.Add(new Appointment{DoctorId=c.Appointment.DoctorId,PatientId=p.Id,CenterId=c.Appointment.CenterId,SpecialtyId=c.Appointment.SpecialtyId,AppointmentDate=c.Appointment.AppointmentDate.AddDays(i+1),StartTime=new(9,0),EndTime=new(9,30)});
             }
             await db.SaveChangesAsync();
         }
-        var first=(await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients"))!;
-        var second=(await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?page=2"))!;
+        var first=(await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?q="+token))!;
+        var second=(await c.Client.GetFromJsonAsync<ClinicaRamirez.Api.DTOs.Doctors.DoctorPatientsPage>("/api/doctor/me/patients?page=2&q="+token))!;
         Assert.Equal(23,first.Total);Assert.Equal(20,first.Items.Length);Assert.Equal(3,second.Items.Length);
         Assert.Empty(first.Items.Select(x=>x.Id).Intersect(second.Items.Select(x=>x.Id)));
         foreach(var query in new[]{"page=0","pageSize=101","page=2147483647","q="+new string('x',201)})

@@ -9,6 +9,8 @@ using ClinicaRamirez.Api.DTOs;
 using ClinicaRamirez.Api.DTOs.ClinicalCare;
 using ClinicaRamirez.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -84,15 +86,15 @@ public sealed class PatientAdmissionTests(IdentityFixture f) : IClassFixture<Ide
         Assert.Equal("contact@example.com", context.Admission.ContactEmail); Assert.Equal(authenticationEmail, context.Patient.Email);
         Assert.False(context.Admission.PreviousSurgery); Assert.Null(context.Admission.FrequentFainting);
         Assert.Equal("DRAFT", context.Admission.Status); Assert.True(context.Admission.Draft);
-        Assert.Equal("2000000", context.Admission.Landline); Assert.Equal("EXP-" + s.PatientId.ToString("N").ToUpperInvariant(), context.Admission.RecordIdentifier);
-        Assert.Equal(s.DoctorId, context.Admission.AssignedDentistId); Assert.Equal(new DateOnly(2026, 1, 1), context.Admission.AdmissionDate);
+        Assert.Equal("2000000", context.Admission.Landline); Assert.Matches("^HC-[0-9]+$", context.Admission.RecordIdentifier!);
+        Assert.Equal(s.DoctorId, context.Admission.AssignedDentistId); Assert.Null(context.Admission.AdmissionDate);
         Assert.Equal("Antecedente familiar", context.Admission.FamilyHistory); Assert.Equal("Consulta inicial", context.Admission.ConsultationReason);
         Assert.Equal("Riesgo registrado\nOtra alerta", context.Admission.MedicalAlerts);
         Assert.Null(context.Admission.PregnancyStatus); Assert.True(context.Admission.CurrentMedicalTreatment);
         Assert.False(context.Admission.UnusualAnesthesiaReaction); Assert.True(context.Admission.PostInjuryBleeding);
         Assert.False(context.Admission.DrugAllergy); Assert.False(context.Admission.SurgicalRisk);
         Assert.Equal("", context.Patient.EmergencyContactName); Assert.Equal("", context.Patient.EmergencyContactPhone);
-        Assert.Equal(new DateOnly(2025, 12, 1), context.Admission.FirstConsultationDate);
+        Assert.Null(context.Admission.FirstConsultationDate);
         var update = Input(s, saved.UpdatedAt);
         update["birthDate"] = LocalBirthDateAttribute.Today.AddYears(-20).AddDays(1).ToString("yyyy-MM-dd");
         update["lastName"] = "Editado"; update["cityOrOrigin"] = "Nueva residencia"; update["email"] = null;
@@ -128,9 +130,9 @@ public sealed class PatientAdmissionTests(IdentityFixture f) : IClassFixture<Ide
         var context = (await Context(s))!;
         Assert.True(context.Admission!.FirstConsultationDateDerived);
         Assert.Equal(new DateOnly(2026, 1, 10), context.Admission.FirstConsultationDate);
-        Assert.Equal(new DateOnly(2025, 12, 1), context.Admission.HistoricalFirstConsultationDate);
+        Assert.Null(context.Admission.HistoricalFirstConsultationDate);
         var input = Input(s, saved.UpdatedAt); input["historicalFirstConsultationDate"] = "2024-01-01"; input["medicalReview"] = null;
-        Assert.Equal(HttpStatusCode.Conflict, (await s.Client.PutAsJsonAsync(Url(s), input)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await s.Client.PutAsJsonAsync(Url(s), input)).StatusCode);
     }
 
     [Fact] public async Task CompletingDoesNotInventMissingBirthOrAdmissionDates()
@@ -154,6 +156,39 @@ public sealed class PatientAdmissionTests(IdentityFixture f) : IClassFixture<Ide
         Assert.Equal("Paciente", (await Context(s))!.Patient.FirstName);
         input["medicalReview"] = null; input["expectedAdmissionUpdatedAt"] = null;
         Assert.Equal(HttpStatusCode.Conflict, (await s.Client.PutAsJsonAsync(Url(s), input)).StatusCode);
+    }
+
+    [Fact] public async Task RecordNumbersAreGeneratedUniqueAndCannotBeChangedByClient()
+    {
+        var first = await Setup(); var second = await Setup();
+        var results = await Task.WhenAll(Save(first, Input(first)), Save(second, Input(second)));
+        Assert.NotEqual(results[0].RecordIdentifier, results[1].RecordIdentifier);
+        Assert.All(results, admission => Assert.Matches("^HC-[0-9]+$", admission.RecordIdentifier!));
+        var update = Input(first, results[0].UpdatedAt);
+        update["medicalReview"] = null; update["recordIdentifier"] = results[1].RecordIdentifier;
+        var updated = await Save(first, update);
+        Assert.Equal(results[0].RecordIdentifier, updated.RecordIdentifier);
+    }
+
+    [Fact] public async Task MigrationBackfillsMissingNumbersAndPreservesExistingNumbers()
+    {
+        var first = await Setup(); var second = await Setup();
+        await Save(first, Input(first)); await Save(second, Input(second));
+        using var scope = f.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261201182630_CompletePatientAdmissionPersistence");
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"PatientAdmissions\" SET \"RecordIdentifier\" = NULL WHERE \"PatientProfileId\" = {first.PatientId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"PatientAdmissions\" SET \"RecordIdentifier\" = 'HC-900000' WHERE \"PatientProfileId\" = {second.PatientId}");
+        }
+        finally { await migrator.MigrateAsync(); }
+        var recovered = (await Context(first))!.Admission!;
+        Assert.Equal("HC-900001", recovered.RecordIdentifier);
+        Assert.Equal("HC-900000", (await Context(second))!.Admission!.RecordIdentifier);
+        var third = await Setup();
+        Assert.Equal("HC-900002", (await Save(third, Input(third))).RecordIdentifier);
     }
 
     [Fact] public async Task OptionsAndProfessionalReferencesAreClinicScoped()

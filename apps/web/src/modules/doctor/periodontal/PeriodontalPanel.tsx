@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useClinicalDraft } from '../../../services/useClinicalDraft';
 import { ApiError } from '../../../services/api';
 import { usePermissions } from '../../admin/shared';
 import { periodontalApi as service, measurement, type Catalogs, type Dentition, type Detail, type Exam, type Measurement } from './api';
@@ -19,6 +20,7 @@ export default function PeriodontalPanel({patientId,encounterId,readOnly=false}:
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  async function run(label:string,work:()=>Promise<void>){if(lock.current)return;lock.current=true;setBusy(label);setError('');setNotice('');try{await work();}catch(e){setError(errorMessage(e));if(e instanceof ApiError&&e.status===409)setConflict(true);}finally{lock.current=false;setBusy('');}}
  async function refresh(id?:string){const [cat,exams]=await Promise.all([service.catalogs(),service.history(patientId)]);const target=id??exams.find(e=>e.isLatest)?.id??exams.at(-1)?.id,next=target?await service.get(target):null;const context=next?await dentalContext(next):null;setCatalogs(cat);setHistory(exams);if(next&&context)accept(next,context);else{setDetail(null);setConflict(false);setDirty(false);}}
+ useClinicalDraft('periodontal', dirty, async () => { throw new Error('Guarda el borrador periodontal antes de cambiar de tratamiento o finalizar la consulta.'); });
  const editable=!readOnly&&detail?.exam.status==='DRAFT'&&can('clinical_history.update')&&!busy&&!conflict;
  function change(next:Detail){setDetail(next);setDirty(true);}
  function changeMeasurement(tooth:number,site:number,patch:Partial<Measurement>){if(!detail)return;const old=detail.measurements.find(m=>m.dentalToothId===tooth&&m.periodontalSiteId===site),next={...(old??measurement(tooth,site)),...patch};change({...detail,measurements:old?detail.measurements.map(m=>m===old?next:m):[...detail.measurements,next]});}

@@ -49,6 +49,9 @@ builder.Services.AddScoped<ClinicaRamirez.Api.Application.Cashier.ChargeService>
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IdentitySupport>();
 builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.ClinicalCareService>();
+builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.PatientSummaryService>();
+builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.PatientConsultationService>();
+builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.ConsultationWriteScope>();
 builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.ClinicalHistoryDocumentService>();
 builder.Services.AddSingleton<ClinicaRamirez.Api.Application.ClinicalCare.ClinicalHistoryDocumentRenderer>();
 builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.FinancialPayments>();
@@ -80,6 +83,7 @@ builder.Services.AddScoped<ClinicaRamirez.Api.Application.ClinicalCare.Radiograp
 builder.Services.AddHostedService<ClinicaRamirez.Api.Application.ClinicalCare.RadiographRecoveryWorker>();
 builder.Services.AddScoped(typeof(ChartExamStore<>));
 builder.Services.AddScoped<OdontogramService>();
+builder.Services.AddScoped<ToothClinicalService>();
 builder.Services.AddScoped<PeriodontalService>();
 builder.Services.AddScoped<ClinicSocialNetworkService>();
 builder.Services.AddScoped<FeaturedDoctorsService>();
@@ -183,6 +187,14 @@ app.MapControllers();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // Comando explícito; no se aplican migraciones ni seed al arrancar el servidor.
+if (args.Contains("--migrate"))
+{
+    if (args.Contains("--seed-identity") || args.Contains("--seed-clinic"))
+        throw new InvalidOperationException("Ejecuta las migraciones y la carga inicial como operaciones separadas.");
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    return;
+}
 if (args.Contains("--seed-identity") || args.Contains("--seed-clinic"))
 {
     using var scope = app.Services.CreateScope();

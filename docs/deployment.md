@@ -25,6 +25,24 @@ Do not set bootstrap credentials in the long-running production service. Initial
 
 Health checks: `/health` is liveness (200 without secrets); `/health/ready` additionally checks PostgreSQL connectivity. A suspended Neon compute can increase readiness latency. Configure Render's health check to `/health`; verify `/health/ready` separately before enabling traffic. Neither endpoint applies migrations.
 
+### Deploying changes pushed to GitHub
+
+A GitHub upload alone does not update a running website. Connect the existing Render API service and Vercel frontend project to the intended repository and production branch. A push to another branch can produce a preview instead of updating production. Confirm both services deploy the same commit; do not create duplicate services just to enable Git integration.
+
+For the Render API, keep the repository root as Docker build context and `apps/api/Dockerfile` as Dockerfile. Enable **Auto-Deploy: On Commit**, or **After CI Checks Pass** only when the repository actually runs checks. Configure this **Pre-Deploy Command** on a plan that supports it:
+
+```sh
+dotnet /app/ClinicaRamirez.Api.dll --migrate
+```
+
+The command uses the service's private database configuration, applies pending EF migrations, then exits without starting HTTP or seeding users. A failure returns a nonzero exit code so Render does not activate the new version. Review pending migrations and the destination database before releasing; configure a direct Neon connection for this operation. `ConnectionStrings__DefaultConnection` overrides `POSTGRES_*` and can point to Neon even when Docker PostgreSQL is running locally. Do not print the connection string or put it in Git.
+
+Render's pre-deploy command requires a supported paid service. If unavailable, keep deployment manual, run the migration command as a separate authorized release operation against the intended database, and deploy the API only after it succeeds. Do not run migrations inside the Docker build or on every ordinary server start. A failed deployment does not automatically undo migrations already applied.
+
+For Vercel, use **Root Directory: `apps/web`**, enable access to files outside that directory for the workspace, install dependencies from the included pnpm lockfile, and use the included `vercel.json` (`pnpm build`, output `dist`). Configure `VITE_API_BASE_URL` to the public HTTPS API origin in Production, then redeploy; Vite embeds this value during the build. Configure the API CORS origin to the exact public frontend origin. A production build must not use the development fallback `http://localhost:5000`. Keep preview deployments separate from the production patient database.
+
+After deployment, verify `/health/ready`, login, opening the patient record, loading the dentist catalog, and saving/reopening a synthetic patient in an isolated verification environment. Check that both hosts show the expected commit and that Admission endpoints no longer return 404. Never include `.env`, database dumps, patient records, or recovery copies in the GitHub upload.
+
 ## Database / Neon
 
 Runtime and EF design-time both give `ConnectionStrings__DefaultConnection` precedence over `POSTGRES_*`. An illustrative template, containing **no usable secret**, is:
@@ -42,7 +60,7 @@ Choose ONE initial database procedure, in a separately authorized deployment:
 1. Provision an empty database with a compatible PostgreSQL version (local is PostgreSQL 18).
 2. Supply the direct connection securely in the maintenance process environment.
 3. From the repository using the SDK and matching `dotnet-ef`, run `dotnet ef migrations list --project apps/api`, review pending changes, then `dotnet ef database update --project apps/api`.
-4. Alternatively build an EF migration bundle on a compatible platform and run it as an explicit release operation. The runtime Docker image intentionally has no SDK/EF CLI.
+4. Alternatively run `dotnet /app/ClinicaRamirez.Api.dll --migrate` from the published runtime image as an explicit release operation, or use a compatible EF migration bundle. The runtime image needs no SDK/EF CLI for `--migrate`.
 5. Provision the initial administrator using the existing explicit seed workflow only if necessary. Check health and login before switching traffic.
 
 ### Preserve the existing database

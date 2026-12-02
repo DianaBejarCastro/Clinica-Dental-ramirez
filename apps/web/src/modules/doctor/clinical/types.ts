@@ -31,8 +31,8 @@ export interface AdmissionSaveInput {
   medicalAlerts:string|null; referredBy:string|null; consultationReason:string|null;
   status:'DRAFT'|'COMPLETE'; draft:boolean;
   documentType?:string|null; documentNumber?:string|null; documentCountryCode?:string|null; landline?:string|null;
-  recordIdentifier?:string|null; assignedDentistId?:string|null; admissionDate?:string|null;
-  historicalFirstConsultationDate?:string|null; referralKind?:'SELF'|'PROFESSIONAL'|null; referredByDoctorId?:string|null;
+  assignedDentistId?:string|null;
+  referralKind?:'SELF'|'PROFESSIONAL'|null; referredByDoctorId?:string|null;
   medicalReview?:ReviewInput|null; expectedAdmissionUpdatedAt?:string|null;
   updateIdentityDocument?:boolean;
 }

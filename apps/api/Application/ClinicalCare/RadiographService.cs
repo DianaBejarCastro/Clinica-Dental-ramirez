@@ -8,7 +8,7 @@ using ClinicaRamirez.Api.DTOs.ClinicalCare;
 using ClinicaRamirez.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 namespace ClinicaRamirez.Api.Application.ClinicalCare;
-public sealed class RadiographService(AppDbContext db, ChartingAccess access, IdentitySupport audit, IRadiographStorage storage, ILogger<RadiographService>? logger = null)
+public sealed class RadiographService(AppDbContext db, ChartingAccess access, IdentitySupport audit, IRadiographStorage storage, ILogger<RadiographService>? logger = null, ConsultationWriteScope? consultationScope = null)
 {
     public static readonly string[] Types = ["PERIAPICAL", "BITEWING", "OCCLUSAL", "PANORAMIC", "CEPHALOMETRIC", "CBCT", "OTHER"];
     private IQueryable<RadiographStudy> Ready(Guid patient) => db.Set<RadiographStudy>().Where(x => x.PatientProfileId == patient && x.ClinicId == Clinic.SingletonId && x.Status == "READY");
@@ -28,7 +28,8 @@ public sealed class RadiographService(AppDbContext db, ChartingAccess access, Id
     }
     public async Task<Guid> Create(Guid patient, RadiographUploadRequest input, CancellationToken ct)
     {
-        var doctor = await access.Patient(patient); await access.Encounter(input.ClinicalEncounterId, patient, doctor);
+        var scope = consultationScope is null ? null : await consultationScope.Resolve(patient, writing: true, requestedEncounterId: input.ClinicalEncounterId);
+        var doctor = scope is null ? await access.Patient(patient) : await access.SharedPatient(patient); await access.Encounter(input.ClinicalEncounterId, patient, doctor);
         if (!storage.Available) throw new ApiException(503, "El almacenamiento privado de radiografías no está configurado.");
         if (!Types.Contains(input.StudyType) || input.AcquiredOn == default || input.AcquiredOn > DTOs.LocalBirthDateAttribute.Today)
             throw new ApiException(400, "Tipo o fecha de adquisición no válidos.");
@@ -38,7 +39,7 @@ public sealed class RadiographService(AppDbContext db, ChartingAccess access, Id
         if (input.DentalToothId.HasValue && !await db.Set<DentalTooth>().AnyAsync(x => x.Id == input.DentalToothId && x.IsActive, ct))
             throw new ApiException(400, "Referencia dental no válida.");
         var study = new RadiographStudy { ClinicId = Clinic.SingletonId, PatientProfileId = patient, UploadedByUserId = audit.Actor!.Value,
-            ClinicalEncounterId = input.ClinicalEncounterId, DentalToothId = input.DentalToothId, StudyType = input.StudyType,
+            ClinicalEncounterId = scope?.Id ?? input.ClinicalEncounterId, DentalToothId = input.DentalToothId, StudyType = input.StudyType,
             AcquiredOn = input.AcquiredOn, Region = input.Region?.Trim(), Notes = input.Notes?.Trim(), Findings = input.Findings?.Trim() };
         var payloads = new List<byte[]>(); long totalBytes = 0;
         foreach (var file in input.Files) {
@@ -60,6 +61,8 @@ public sealed class RadiographService(AppDbContext db, ChartingAccess access, Id
         db.Add(study); audit.Audit("radiograph_upload_started", "RadiographStudy", study.Id); await db.SaveChangesAsync(ct);
         try {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(820030)", ct);
+            if (consultationScope is not null) await consultationScope.Resolve(patient, writing: true, requestedEncounterId: study.ClinicalEncounterId);
             await db.Set<RadiographStudy>().FromSqlInterpolated($"SELECT * FROM \"RadiographStudies\" WHERE \"Id\" = {study.Id} FOR UPDATE").SingleAsync(ct);
             await db.Entry(study).ReloadAsync(ct);
             if (study.Status != "PENDING") throw new ApiException(409, "La carga ya fue reconciliada. Registra un nuevo estudio.");

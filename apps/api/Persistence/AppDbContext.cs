@@ -69,8 +69,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.ConfigureDentalAssistants();
         b.ConfigureAppointments();
         b.ConfigureClinicalCare();
+        b.ConfigurePatientConsultations();
+        b.ConfigureImplantSurgery();
+        b.ConfigureOrthodontics();
+        b.ConfigureOrthodonticDental();
+        b.ConfigurePatientTreatmentBilling();
         b.ConfigureRadiographs();
         b.ConfigureDentalCharting();
+        b.ConfigureToothClinical();
         b.ConfigureInventory();
         b.Entity<User>(e => {
             e.HasKey(x => x.Id);

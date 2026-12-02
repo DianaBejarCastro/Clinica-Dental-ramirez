@@ -4,6 +4,7 @@ import OdontogramPanel from '../modules/doctor/odontogram/OdontogramPanel';
 import { odontogramApi as service, type Catalogs, type Detail, type Dentition } from '../modules/doctor/odontogram/api';
 import { ApiError } from '../services/api';
 import { readFileSync } from 'node:fs';
+import { toothClinicalApi } from '../modules/doctor/odontogram/toothClinicalApi';
 const css=readFileSync('src/modules/doctor/odontogram/odontogram.css','utf8');
 vi.mock('../modules/admin/shared',()=>({usePermissions:()=>()=>true}));
 const catalog:Catalogs={teeth:[],surfaces:[{id:1,code:'VESTIBULAR',name:'Vestibular'},{id:2,code:'OCCLUSAL_INCISAL',name:'Oclusal / incisal'},{id:3,code:'LINGUAL_PALATAL',name:'Lingual / palatina'},{id:4,code:'MESIAL',name:'Mesial'},{id:5,code:'DISTAL',name:'Distal'}].map((s,i)=>({...s,displayOrder:i,isActive:true})),findings:[{id:3,code:'CARIES',name:'Caries',category:'CONDITION',appliesToSurface:true,appliesToWholeTooth:false},{id:8,code:'CROWN_ADAPTED',name:'Corona adaptada',category:'RESTORATION',appliesToSurface:false,appliesToWholeTooth:true},{id:11,code:'MISSING_TOOTH',name:'Diente ausente',category:'CONDITION',appliesToSurface:false,appliesToWholeTooth:true},{id:21,code:'ENDODONTIC_GOOD',name:'Endodoncia adecuada',category:'ENDODONTIC',appliesToSurface:false,appliesToWholeTooth:true}].map((s,i)=>({...s,displayOrder:i,isActive:true}))};
@@ -37,6 +38,11 @@ it('whole tooth allows zero surfaces',async()=>{await ready();choose();add('8',f
 it('multiple findings coexist without overwriting',async()=>{await ready();choose();add();add('8',false);expect(document.querySelectorAll('.odo-history tbody tr')).toHaveLength(2);});
 it('edits a finding without replacing other findings',async()=>{await ready();choose();add();click('Editar');fireEvent.change(screen.getByLabelText('Observación del hallazgo'),{target:{value:'Nota editada'}});click('Aplicar cambio');expect(screen.getByText('Nota editada')).toBeTruthy();expect(document.querySelectorAll('.odo-history tbody tr')).toHaveLength(1);});
 it('removes only the selected draft finding',async()=>{await ready();choose();add();click('Quitar');expect(document.querySelectorAll('.odo-history tbody tr')).toHaveLength(0);});
+it('clears incompatible treatment metadata only when a treatment finding changes to a condition',async()=>{
+ records[0].findings=[{dentalToothId:46,findingTypeId:8,surfaceIds:[],observation:null,treatmentStage:'PLANNED',material:'Cerámica',clinicalStatus:'IN_PROGRESS'}];
+ await ready();choose();click('Editar');fireEvent.change(screen.getByLabelText('Hallazgo'),{target:{value:'11'}});click('Aplicar cambio');click('Guardar borrador');
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith('feb',expect.objectContaining({findings:[expect.objectContaining({findingTypeId:11,treatmentStage:null,material:null,clinicalStatus:null})]})));
+});
 it('search filters catalog findings',async()=>{await ready();choose();fireEvent.change(screen.getByLabelText('Buscar hallazgo'),{target:{value:'endo'}});expect(screen.getByRole('option',{name:'Endodoncia adecuada'})).toBeTruthy();expect(screen.queryByRole('option',{name:'Caries'})).toBeNull();});
 it('keeps exam notes separate from finding observations',async()=>{await ready();choose();add();fireEvent.change(screen.getByLabelText('Notas generales del examen'),{target:{value:'Nota global'}});click('Guardar borrador');await waitFor(()=>expect(saved).toHaveBeenCalledWith('feb',expect.objectContaining({generalNotes:'Nota global',findings:[expect.objectContaining({observation:null})]})));});
 it('save refreshes revision before subsequent writes',async()=>{await ready();click('Guardar borrador');await screen.findByText('Borrador guardado.');click('Guardar borrador');await waitFor(()=>expect(saved).toHaveBeenLastCalledWith('feb',expect.objectContaining({revision:1})));});
@@ -109,4 +115,28 @@ it('patient history mode prevents edits even when the selected exam is a draft',
  const notes=await screen.findByLabelText('Notas generales del examen');expect((notes as HTMLTextAreaElement).disabled).toBe(true);
  for(const name of ['Guardar borrador', 'Finalizar odontograma', 'Crear nueva actualización'])expect(screen.queryByRole('button',{name})).toBeNull();
  expect(saved).not.toHaveBeenCalled();
+});
+
+it('shows an empty patient chart before the first exam and records the selected tooth',async()=>{
+ records=[];
+ vi.spyOn(toothClinicalApi,'get').mockResolvedValue({toothId:16,fdiCode:16,detail:null,canRecord:true,readOnlyReason:null});
+ const record=vi.spyOn(toothClinicalApi,'saveBatch').mockResolvedValue(exam('first'));
+ render(<OdontogramPanel patientId="patient" encounterId={null} readOnly/>);
+ await screen.findByRole('button',{name:'Diente 16'});
+ expect(screen.queryByRole('button',{name:'Registrar hallazgos clínicos'})).toBeNull();
+ click('Diente 16');
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Habilitar edición'}) as HTMLButtonElement).disabled).toBe(false));
+ click('Habilitar edición');
+ await screen.findByRole('button',{name:'Guardar cambios'});
+ fireEvent.change(screen.getByLabelText('Diagnóstico / Hallazgo'),{target:{value:'11'}});
+ click('Aplicar hallazgo');
+ click('Guardar cambios');
+ await waitFor(()=>expect(record).toHaveBeenCalledWith('patient',expect.objectContaining({expectedExamId:null,expectedRevision:null,dentitionMode:'PERMANENT',teeth:[{toothId:16,findings:[expect.objectContaining({findingTypeId:11,surfaceIds:[]})]}]})));
+ expect(screen.queryByRole('heading',{name:'Hallazgos registrados'})).toBeNull();
+ expect(screen.getByRole('button',{name:'Diente 16'}).getAttribute('aria-pressed')).toBe('true');
+});
+
+it('places only one midline divider per anatomical arch',async()=>{
+ await ready();
+ expect([...document.querySelectorAll('.odo-tooth.midline-start')].map(node=>node.getAttribute('data-fdi'))).toEqual(['21','31']);
 });

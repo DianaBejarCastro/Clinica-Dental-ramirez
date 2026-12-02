@@ -32,7 +32,7 @@ public static class DentalChartingConfiguration
         b.Entity<OdontogramFindingType>(e=>{e.ToTable("OdontogramFindingTypes");e.HasKey(x=>x.Id);e.Property(x=>x.Id).ValueGeneratedNever();e.Property(x=>x.Code).HasMaxLength(60);e.Property(x=>x.Name).HasMaxLength(150);e.HasIndex(x=>x.Code).IsUnique();e.Property(x=>x.Category).HasMaxLength(30);e.ToTable("OdontogramFindingTypes",t=>t.HasCheckConstraint("CK_FindingType_Scope","\"AppliesToSurface\" OR \"AppliesToWholeTooth\""));e.HasData(DentalCatalogSeed.Findings());});
         b.Entity<PeriodontalSite>(e=>{e.ToTable("PeriodontalSites");e.HasKey(x=>x.Id);e.Property(x=>x.Id).ValueGeneratedNever();e.Property(x=>x.Code).HasMaxLength(60);e.Property(x=>x.Name).HasMaxLength(150);e.HasIndex(x=>x.Code).IsUnique();e.Property(x=>x.SurfaceGroup).HasMaxLength(30);e.HasData(DentalCatalogSeed.Sites());});
         Exam<OdontogramExam>(b,"OdontogramExams"); Exam<PeriodontalExam>(b,"PeriodontalExams");
-        b.Entity<OdontogramFinding>(e=>{e.ToTable("OdontogramFindings");e.HasKey(x=>x.Id);e.Property(x=>x.Observation).HasMaxLength(ChartingRules.MaxNotes);
+        b.Entity<OdontogramFinding>(e=>{e.ToTable("OdontogramFindings");e.HasKey(x=>x.Id);e.Property(x=>x.Observation).HasMaxLength(ChartingRules.MaxNotes); e.Property(x => x.TreatmentStage).HasMaxLength(8); e.Property(x => x.Material).HasMaxLength(200); e.Property(x => x.ClinicalStatus).HasMaxLength(12);
             e.HasOne<OdontogramExam>().WithMany().HasForeignKey(x=>x.OdontogramExamId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<DentalTooth>().WithMany().HasForeignKey(x=>x.DentalToothId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<OdontogramFindingType>().WithMany().HasForeignKey(x=>x.FindingTypeId).OnDelete(DeleteBehavior.Restrict);

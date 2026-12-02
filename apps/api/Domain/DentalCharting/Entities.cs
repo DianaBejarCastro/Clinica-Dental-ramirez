@@ -95,6 +95,9 @@ public sealed class OdontogramFinding
     public Guid Id { get; set; } = Guid.NewGuid();
     public int DentalToothId { get; set; }
     public string? Observation { get; set; }
+    public string? TreatmentStage { get; set; }
+    public string? Material { get; set; }
+    public string? ClinicalStatus { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public Guid OdontogramExamId { get; set; }

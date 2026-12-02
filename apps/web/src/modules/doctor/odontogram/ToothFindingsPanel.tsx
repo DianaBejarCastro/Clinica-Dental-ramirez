@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Catalogs, Finding, Tooth } from './api';
-export default function ToothFindingsPanel({tooth,catalogs,findings,surfaces,onSurfaces,onChange,editable,editIndex,onEditDone}:{editIndex:number|null;onEditDone:()=>void;tooth:Tooth;catalogs:Catalogs;findings:Finding[];surfaces:number[];onSurfaces:(ids:number[])=>void;onChange:(findings:Finding[])=>void;editable:boolean}) {
+export default function ToothFindingsPanel({tooth,catalogs,findings,surfaces,onSurfaces,onChange,editable,editIndex,onEditDone,onPendingChange}:{editIndex:number|null;onEditDone:()=>void;tooth:Tooth;catalogs:Catalogs;findings:Finding[];surfaces:number[];onSurfaces:(ids:number[])=>void;onChange:(findings:Finding[])=>void;editable:boolean;onPendingChange?:(pending:boolean)=>void}) {
   const [search,setSearch]=useState(''),[typeId,setTypeId]=useState(''),[whole,setWhole]=useState(false),[observation,setObservation]=useState(''),[editing,setEditing]=useState<number|null>(null),[error,setError]=useState('');
   const type=catalogs.findings.find(x=>x.id===Number(typeId));
+  useEffect(()=>{onPendingChange?.(!!typeId||!!observation.trim()||editing!==null);},[typeId,observation,editing,onPendingChange]);
   const options=catalogs.findings.filter(x=>x.isActive&&(x.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())||x.code.toLowerCase().includes(search.toLowerCase())||x.id===Number(typeId)));
   useEffect(()=>{const f=editIndex===null?null:findings[editIndex];if(f){setEditing(editIndex);setTypeId(String(f.findingTypeId));setWhole(!f.surfaceIds.length);setObservation(f.observation??'');setError('');}},[editIndex]);
   function reset(){onEditDone();setEditing(null);setObservation('');setTypeId('');setSearch('');setWhole(false);onSurfaces([]);setError('');}
@@ -11,6 +12,9 @@ export default function ToothFindingsPanel({tooth,catalogs,findings,surfaces,onS
     const ids=whole?[]:surfaces;
     if(!whole&&!ids.length){setError('Selecciona al menos una superficie.');return;}
     const next:Finding={...(editing===null?{}:findings[editing]),dentalToothId:tooth.id,findingTypeId:type.id,surfaceIds:ids,observation:observation.trim()||null};
+    if(editing!==null&&findings[editing]?.findingTypeId!==type.id&&type.category!=='RESTORATION'&&type.category!=='ENDODONTIC'&&!type.code.startsWith('ENDODONTIC_')){
+      next.treatmentStage=null;next.material=null;next.clinicalStatus=null;
+    }
     const rest=findings.filter((_,i)=>i!==editing);
     if(rest.some(f=>f.dentalToothId===tooth.id&&f.findingTypeId===type.id&&[...f.surfaceIds].sort().join() === [...ids].sort().join())){setError('Este hallazgo ya está registrado con esas superficies.');return;}
     onChange(editing===null?[...findings,next]:findings.map((f,i)=>i===editing?next:f));reset();

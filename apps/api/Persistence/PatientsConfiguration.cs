@@ -7,6 +7,7 @@ public static class PatientsConfiguration
 {
     public static void ConfigurePatients(this ModelBuilder b)
     {
+        b.HasSequence<long>("PatientRecordNumberSequence");
         b.Entity<PatientProfile>(e => {
             e.HasKey(x => x.Id);
             e.HasOne(x => x.User).WithOne().HasForeignKey<PatientProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
@@ -38,8 +39,9 @@ public static class PatientsConfiguration
             e.Property(x => x.ConsultationReason).HasMaxLength(8000);
             e.Property(x => x.Landline).HasMaxLength(30);
             e.Property(x => x.ContactEmail).HasMaxLength(254);
-            e.Property(x => x.RecordIdentifier).HasMaxLength(100);
-            e.HasIndex(x => x.RecordIdentifier).IsUnique().HasFilter("\"RecordIdentifier\" IS NOT NULL");
+            e.Property(x => x.RecordIdentifier).HasMaxLength(100).IsRequired()
+                .HasDefaultValueSql("'HC-' || nextval('\"PatientRecordNumberSequence\"')::text");
+            e.HasIndex(x => x.RecordIdentifier).IsUnique();
             e.Property(x => x.ReferralKind).HasMaxLength(12);
             e.HasOne<ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile>().WithMany()
                 .HasForeignKey(x => x.AssignedDentistId).OnDelete(DeleteBehavior.Restrict);
@@ -51,6 +53,7 @@ public static class PatientsConfiguration
             e.ToTable("PatientAdmissions", t => {
                 t.HasCheckConstraint("CK_PatientAdmissions_Status", "\"Status\" IN ('DRAFT','COMPLETE') AND \"Draft\" = (\"Status\" = 'DRAFT')");
                 t.HasCheckConstraint("CK_PatientAdmissions_Completed", "(\"Status\" = 'COMPLETE' AND \"CompletedAt\" IS NOT NULL) OR (\"Status\" = 'DRAFT' AND \"CompletedAt\" IS NULL)");
+                t.HasCheckConstraint("CK_PatientAdmissions_RecordIdentifier", "length(btrim(\"RecordIdentifier\")) > 0");
             });
         });
     }

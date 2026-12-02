@@ -8,6 +8,7 @@ public sealed class TreatmentEpisode : IClinicalRecord
     public Guid PatientProfileId { get; set; }
     public Guid PrimaryDoctorProfileId { get; set; }
     public string Title { get; set; } = "";
+    public string? Description { get; set; }
     public string Status { get; set; } = "OPEN";
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
@@ -76,11 +77,12 @@ public sealed class PatientMedicationEntry : IClinicalImmutable
 public sealed class ClinicalEncounter : IClinicalRecord
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid AppointmentId { get; set; }
+    public Guid? AppointmentId { get; set; }
+    public Guid? PatientConsultationId { get; set; }
     public Guid TreatmentEpisodeId { get; set; }
     public Guid PatientProfileId { get; set; }
     public Guid DoctorProfileId { get; set; }
-    public Guid MedicalHistoryReviewId { get; set; }
+    public Guid? MedicalHistoryReviewId { get; set; }
     public DateTime StartedAt { get; set; } = DateTime.UtcNow;
     public DateTime? EndedAt { get; set; }
     public string Status { get; set; } = "OPEN";

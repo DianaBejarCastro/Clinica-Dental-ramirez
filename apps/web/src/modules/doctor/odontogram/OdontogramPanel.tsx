@@ -8,6 +8,7 @@ import ToothFindingsPanel from './ToothFindingsPanel';
 import { DentitionTabs, ExamHistory, FinalizeDialog } from './ExamControls';
 import type { Context, Episode, Review } from '../clinical/types';
 import './odontogram.css';
+import ProfessionalOdontogramWorkspace from './ProfessionalOdontogramWorkspace';
 function message(error:unknown){
   if(error instanceof ApiError){if(error.status===409)return 'Este odontograma fue actualizado desde otra sesión o cambió de estado. Recarga la información antes de continuar.';if(error.status===403)return 'No tienes autorización para modificar o consultar este odontograma.';if(error.status===404)return 'No se encontró el odontograma o no está disponible para tu atención.';if(error.status===400)return 'Revisa la dentición, los hallazgos y sus superficies. La combinación enviada no es válida.';}
   return 'No se pudo completar la operación. Inténtalo de nuevo o recarga la información.';
@@ -15,8 +16,9 @@ function message(error:unknown){
 export default function OdontogramPanel({patientId,encounterId,readOnly=false,patient={id:patientId,firstName:'',lastName:'',age:null,gender:null,documentNumber:null,phone:null,email:null},appointment={id:'',date:'',startTime:'',endTime:'',reason:null,center:'',status:''},admission=null,latestReview=null,episodes=[],onNext=()=>undefined,canPrint=false}:{patientId:string;encounterId:string|null;readOnly?:boolean;patient?:Context['patient'];appointment?:Context['appointment'];admission?:Context['admission']|null;latestReview?:Review|null;episodes?:Episode[];onNext?:()=>void;canPrint?:boolean}){
   const can=usePermissions();const [catalogs,setCatalogs]=useState<Catalogs|null>(null),[history,setHistory]=useState<Exam[]>([]),[detail,setDetail]=useState<Detail|null>(null),[mode,setMode]=useState<Dentition>('PERMANENT'),[selected,setSelected]=useState<number|null>(null),[surfaces,setSurfaces]=useState<number[]>([]),[busy,setBusy]=useState('Cargando catálogos y odontograma…'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dirty,setDirty]=useState(false),[conflict,setConflict]=useState(false),[confirm,setConfirm]=useState(false),[search,setSearch]=useState(''),[photo,setPhoto]=useState('');
   const locked=useRef(false);const [editIndex,setEditIndex]=useState<number|null>(null);
-  function accept(next:Detail){setEditIndex(null);setDetail(next);setMode(next.exam.dentitionMode);setDirty(false);setConflict(false);setSelected(null);setSurfaces([]);}
-  useEffect(()=>{let live=true;Promise.all([service.catalogs(),service.history(patientId)]).then(async([cat,exams])=>{const latest=exams.find(x=>x.isLatest)??exams.at(-1);const next=latest?await service.get(latest.id):null;if(live){setCatalogs(cat);setHistory(exams);if(next)accept(next);}}).catch(e=>{if(live)setError(message(e));}).finally(()=>{if(live)setBusy('');});return()=>{live=false;};},[patientId]);
+
+  function accept(next:Detail,preserveSelection=false){setEditIndex(null);setDetail(next);setMode(next.exam.dentitionMode);setDirty(false);setConflict(false);if(!preserveSelection)setSelected(null);setSurfaces([]);}
+  useEffect(()=>{let live=true;setCatalogs(null);setDetail(null);setSelected(null);setSurfaces([]);setError('');setBusy('Cargando catálogos y odontograma…');Promise.all([service.catalogs(),service.history(patientId)]).then(async([cat,exams])=>{const latest=exams.find(x=>x.isLatest)??exams.at(-1);const next=latest?await service.get(latest.id):null;if(live){setCatalogs(cat);setHistory(exams);if(next)accept(next);}}).catch(e=>{if(live)setError(message(e));}).finally(()=>{if(live)setBusy('');});return()=>{live=false;};},[patientId]);
   const canViewPhoto=can('users.view');
   useEffect(()=>{let live=true;let objectUrl='';if(!patient.userId||!canViewPhoto){setPhoto('');return;}const controller=new AbortController();void fetch(apiUrl(`/api/admin/users/${patient.userId}/profile-photo/content`),{headers:{Authorization:`Bearer ${getSession()?.accessToken}`},credentials:'include',signal:controller.signal,cache:'no-store'}).then(async response=>{if(!response.ok)return;const blob=await response.blob();if(!live)return;objectUrl=URL.createObjectURL(blob);setPhoto(objectUrl);}).catch(()=>undefined);return()=>{live=false;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);};},[patient.userId,canViewPhoto]);
   useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
@@ -37,7 +39,7 @@ export default function OdontogramPanel({patientId,encounterId,readOnly=false,pa
   ].filter(Boolean).join('\n'):'Antecedentes médicos aún no registrados.';
   async function saveDraft(){if(!detail)return;await run('Guardando borrador…',async()=>{await service.save(detail.exam.id,{revision:detail.exam.revision,dentitionMode:mode,generalNotes:detail.exam.generalNotes,findings:detail.findings});setConflict(true);await refresh(detail.exam.id);setNotice('Borrador guardado.');});}
   function choose(id:number){if(id!==selected){setEditIndex(null);setSelected(id);setSurfaces([]);}}
-  function changeMode(value:Dentition){if(detail&&value!==mode&&value!=='MIXED'&&detail.findings.some(f=>catalogs?.teeth.find(t=>t.id===f.dentalToothId)?.dentitionClass!==value)){setError('Hay hallazgos de otra dentición. Conserva el modo mixto o revisa esos hallazgos antes de cambiar.');return;}setMode(value);setSelected(null);setSurfaces([]);if(detail)setDirty(true);}
+  function changeMode(value:Dentition){if(!readOnly&&detail&&value!==mode&&value!=='MIXED'&&detail.findings.some(f=>catalogs?.teeth.find(t=>t.id===f.dentalToothId)?.dentitionClass!==value)){setError('Hay hallazgos de otra dentición. Conserva el modo mixto o revisa esos hallazgos antes de cambiar.');return;}setMode(value);setSelected(null);setSurfaces([]);if(detail&&!readOnly)setDirty(true);}
   return <section className="odo-panel odo-clinical-screen" aria-label="Historia clínica odontológica">
     <header className="odo-toolbar">
       <form className="odo-search" onSubmit={event=>{event.preventDefault();if(search.trim())window.location.hash=`#/doctor/patients?q=${encodeURIComponent(search.trim())}`;}}>
@@ -64,23 +66,25 @@ export default function OdontogramPanel({patientId,encounterId,readOnly=false,pa
     {busy&&<p role="status">{busy}</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {(conflict||(!catalogs&&error))&&<button type="button" className="secondary" disabled={!!busy} onClick={()=>{if(!dirty||window.confirm('Recargar descartará los cambios locales sin guardar. ¿Continuar?'))void run('Cargando odontograma…',()=>refresh(detail?.exam.id));}}>Recargar odontograma</button>}
 
-    <div className="odo-reference-main odo-workspace">
-      <section className="odo-chart-card" aria-label="Odontograma">
-        <div className="odo-section-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-3 0-4 3-4 6 0 4 2 6 3 10 1 3 3 3 4 0l2-5 2 5c1 3 3 3 4 0 1-4 3-6 3-10 0-3-1-6-4-6-2 0-3 2-5 2S9 3 7 3Z"/></svg><h2>Odontograma</h2>
+    {readOnly&&catalogs&&<ProfessionalOdontogramWorkspace key={patientId} patientId={patientId} catalogs={catalogs} detail={detail} canEdit={can('clinical_history.update')} onSaved={next=>{accept(next,true);void service.history(patientId).then(setHistory).catch(reason=>setError(message(reason)));}}/>}
+    <div className={`odo-reference-main odo-workspace${readOnly?' odo-tooth-workspace':''}`}>
+      {!readOnly&&<section className="odo-chart-card" aria-label="Odontograma">
+        <div className="odo-section-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-3 0-4 3-4 6 0 4 2 6 3 10 1 3 3 3 4 0l2-5 2 5c1 3 3 3 4 0 1-4 3-6 3-10 0-3-1-6-4-6-2 0-3 2-5 2S9 3 7 3Z"/></svg><h2>{readOnly?'Odontograma actual':'Odontograma'}</h2>
           {detail&&<span className={`odo-status-badge odo-status-${detail.exam.status.toLowerCase()}`}>{detail.exam.status==='DRAFT'?'DRAFT · Borrador':'FINALIZED · Finalizado'}{dirty?' · Cambios sin guardar':''}</span>}
-          {catalogs&&detail&&<DentitionTabs value={mode} onChange={changeMode} disabled={!editable}/>}
-          {detail&&<ExamHistory exams={history} id={detail.exam.id} disabled={!!busy} onChange={id=>{if(!dirty||window.confirm('Hay cambios sin guardar. ¿Descartarlos y abrir otra fecha?'))void run('Cargando odontograma…',async()=>accept(await service.get(id)));}}/>}
+          {catalogs&&detail&&<DentitionTabs value={mode} onChange={changeMode} disabled={readOnly?!!busy:!editable}/>}
+          {detail&&!readOnly&&<ExamHistory exams={history} id={detail.exam.id} disabled={!!busy} onChange={id=>{if(!dirty||window.confirm('Hay cambios sin guardar. ¿Descartarlos y abrir otra fecha?'))void run('Cargando odontograma…',async()=>accept(await service.get(id)));}}/>}
         </div>
         {catalogs&&!detail&&!busy&&<div className="odo-empty-state"><p>No se ha registrado un odontograma para este paciente.</p><DentitionTabs value={mode} onChange={setMode}/>{!readOnly&&can('clinical_history.create')&&<button className="primary-action" type="button" onClick={()=>void run('Creando odontograma…',async()=>{const next=await service.create(patientId,mode,encounterId);accept(next);setHistory(await service.history(patientId));})}>Crear odontograma</button>}</div>}
-        {catalogs&&detail&&<>
-          {detail.exam.status==='FINALIZED'&&<p className="odo-readonly">Registro histórico de solo lectura. Las modificaciones requieren una nueva actualización.</p>}
+        {catalogs&&(detail||readOnly)&&<>
+          {detail?.exam.status==='FINALIZED'&&!readOnly&&<p className="odo-readonly">Registro histórico de solo lectura. Las modificaciones requieren una nueva actualización.</p>}
           <OdontogramLegend/>
-          <OdontogramChart catalogs={catalogs} mode={mode} findings={detail.findings} selected={selected} surfaces={surfaces} editable={!!editable} onTooth={choose} onSurface={(id,surface)=>{if(id!==selected){setEditIndex(null);setSelected(id);setSurfaces([surface]);}else setSurfaces(surfaces.includes(surface)?surfaces.filter(x=>x!==surface):[...surfaces,surface]);}}/>
-          {tooth&&<ToothFindingsPanel key={`${detail.exam.id}-${tooth.id}-${detail.exam.revision}-${editIndex}`} editIndex={editIndex} onEditDone={()=>setEditIndex(null)} tooth={tooth} catalogs={catalogs} findings={detail.findings} surfaces={surfaces} onSurfaces={setSurfaces} editable={!!editable} onChange={findings=>{setDetail({...detail,findings});setDirty(true);}}/>}
+          <OdontogramChart catalogs={catalogs} mode={mode} findings={detail?.findings??[]} selected={selected} surfaces={surfaces} editable={!!editable} onTooth={choose} onSurface={(id,surface)=>{if(id!==selected){setEditIndex(null);setSelected(id);setSurfaces([surface]);}else setSurfaces(surfaces.includes(surface)?surfaces.filter(x=>x!==surface):[...surfaces,surface]);}}/>
+          {tooth&&detail&&!readOnly&&<ToothFindingsPanel key={`${detail.exam.id}-${tooth.id}-${detail.exam.revision}-${editIndex}`} editIndex={editIndex} onEditDone={()=>setEditIndex(null)} tooth={tooth} catalogs={catalogs} findings={detail.findings} surfaces={surfaces} onSurfaces={setSurfaces} editable={!!editable} onChange={findings=>{setDetail({...detail,findings});setDirty(true);}}/>}
+          {readOnly&&<p className="odo-current-chart-note">El odontograma actual muestra el último estado registrado del paciente.</p>}
         </>}
-      </section>
+      </section>}
 
-      <div className="odo-context-cards">
+      <div className={`odo-context-cards${readOnly?' odo-context-cards--below':''}`}>
         <section className="odo-info-card"><h2>Razón de la consulta</h2><textarea aria-label="Razón de la consulta" disabled value={appointment.reason||''} placeholder="No registrado"/></section>
         <section className="odo-info-card"><h2>Historia dental</h2><textarea aria-label="Historia dental" disabled value={latestAnamnesis?[latestAnamnesis.chiefComplaint,latestAnamnesis.initialObservations||latestAnamnesis.painSince].filter(Boolean).join('\n'):''} placeholder="No hay historia dental registrada."/></section>
         <section className="odo-info-card"><h2>Antecedentes médicos</h2><textarea aria-label="Antecedentes médicos" disabled value={medicalDetails}/></section>
@@ -112,7 +116,7 @@ export default function OdontogramPanel({patientId,encounterId,readOnly=false,pa
       {detail?.exam.status==='DRAFT'?<textarea aria-label="Notas generales del examen" value={detail.exam.generalNotes??''} disabled={!editable} maxLength={4000} rows={3} placeholder="Comentarios adicionales relevantes para el diagnóstico, plan de tratamiento o referencia…" onChange={event=>{setDetail({...detail,exam:{...detail.exam,generalNotes:event.target.value||null}});setDirty(true);}}/>:<p>{detail?.exam.generalNotes||'Sin observaciones registradas.'}</p>}
     </section>
 
-    {catalogs&&detail&&<FindingsHistory key={detail.exam.id} detail={detail} catalogs={catalogs} selected={selected} editable={!!editable} onEdit={index=>{const f=detail.findings[index];setSelected(f.dentalToothId);setSurfaces(f.surfaceIds);setEditIndex(index);}} onRemove={index=>{setEditIndex(null);setDetail({...detail,findings:detail.findings.filter((_,i)=>i!==index)});setDirty(true);setSurfaces([]);}}/>}
+    {!readOnly&&catalogs&&detail&&<FindingsHistory key={detail.exam.id} detail={detail} catalogs={catalogs} selected={selected} editable={!!editable} onEdit={index=>{const f=detail.findings[index];setSelected(f.dentalToothId);setSurfaces(f.surfaceIds);setEditIndex(index);}} onRemove={index=>{setEditIndex(null);setDetail({...detail,findings:detail.findings.filter((_,i)=>i!==index)});setDirty(true);setSurfaces([]);}}/>}
 
     <div className="odo-bottom-actions">
       {detail?.exam.status==='DRAFT'&&!readOnly&&can('clinical_history.update')&&<button type="button" className="secondary" disabled={!editable||dirty} onClick={()=>setConfirm(true)}>Finalizar odontograma</button>}

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using ClinicaRamirez.Api.Application.DentalCharting;
 using ClinicaRamirez.Api.Application.Identity;
+using ClinicaRamirez.Api.Domain.ClinicalCare;
 using ClinicaRamirez.Api.Domain.Patients;
 using ClinicaRamirez.Api.DTOs;
 using ClinicaRamirez.Api.DTOs.ClinicalCare;
@@ -13,10 +14,20 @@ public sealed partial class ClinicalCareService
 {
     private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private Task<DateOnly?> FirstCompletedConsultation(Guid patientId) => db.Appointments.AsNoTracking()
-        .Where(x => x.PatientId == patientId && x.Status == "COMPLETED" && x.AppointmentDate <= LocalBirthDateAttribute.Today)
+    private async Task<DateOnly?> FirstCompletedConsultation(Guid patientId)
+    {
+        var appointment = await db.Appointments.AsNoTracking()
+        .Where(x => x.PatientId == patientId && x.AppointmentDate <= LocalBirthDateAttribute.Today
+            && (x.Status == "COMPLETED" || db.Set<ClinicalEncounter>().Any(e =>
+                e.AppointmentId == x.Id && e.PatientProfileId == patientId && e.Status == "COMPLETED")))
         .OrderBy(x => x.AppointmentDate).ThenBy(x => x.StartTime)
         .Select(x => (DateOnly?)x.AppointmentDate).FirstOrDefaultAsync();
+        var consultation = await db.Set<PatientConsultation>().AsNoTracking()
+            .Where(x => x.PatientProfileId == patientId && x.Status == "COMPLETED")
+            .OrderBy(x => x.ClinicalAt).Select(x => (DateTime?)x.ClinicalAt).FirstOrDefaultAsync();
+        var date = consultation.HasValue ? DateOnly.FromDateTime(consultation.Value.AddHours(-4)) : (DateOnly?)null;
+        return appointment.HasValue && (!date.HasValue || appointment < date) ? appointment : date;
+    }
 
     private async Task<PatientAdmissionDto?> AdmissionDto(PatientAdmission? a, Guid patientId)
     {
@@ -28,7 +39,7 @@ public sealed partial class ClinicalCareService
             a.DrugAllergy, a.FrequentFainting, a.SurgicalRisk, a.MedicalAlerts, a.ReferredBy, a.ConsultationReason,
             a.Status, a.Draft, a.UpdatedAt, a.CompletedAt, a.UpdatedByUserId, a.Landline, a.RecordIdentifier,
             a.AssignedDentistId, a.AdmissionDate, a.HistoricalFirstConsultationDate,
-            first ?? a.HistoricalFirstConsultationDate, first.HasValue, a.ReferralKind, a.ReferredByDoctorId, a.ContactEmail);
+            first, first.HasValue, a.ReferralKind, a.ReferredByDoctorId, a.ContactEmail);
     }
 
     public async Task<AdmissionOptions> GetAdmissionOptions()
@@ -67,8 +78,7 @@ public sealed partial class ClinicalCareService
         if (!await Can("clinical_history.update")) throw new ApiException(403, "No tienes permiso para modificar esta ficha.");
         if (input.Status is not ("DRAFT" or "COMPLETE") || (input.Status == "DRAFT") != input.Draft)
             throw new ApiException(400, "Estado de admisión inválido.");
-        if (input.BirthDate > LocalBirthDateAttribute.Today || input.AdmissionDate > LocalBirthDateAttribute.Today
-            || input.HistoricalFirstConsultationDate > LocalBirthDateAttribute.Today)
+        if (input.BirthDate > LocalBirthDateAttribute.Today)
             throw new ApiException(400, "Las fechas registradas no pueden ser futuras.");
         if (input.ReferralKind is not (null or "" or "SELF" or "PROFESSIONAL"))
             throw new ApiException(400, "Procedencia de referencia inválida.");
@@ -80,19 +90,23 @@ public sealed partial class ClinicalCareService
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(820030)");
         await new ChartingAccess(db, support).SharedPatient(patientId);
+        var encounterScope = await consultationScope.Resolve(patientId, writing: true);
         var profile = await db.PatientProfiles.Include(x => x.User).Include(x => x.Admission)
             .SingleOrDefaultAsync(x => x.Id == patientId && x.IsActive && x.User.IsActive)
             ?? throw new ApiException(404, "Paciente no disponible.");
         var existing = profile.Admission;
+        var beforeSnapshot = encounterScope is null ? null : System.Text.Json.JsonSerializer.Serialize(new {
+            profile.User.FirstName, profile.User.LastName, profile.User.BirthDate, profile.User.Gender,
+            profile.User.Address, profile.User.Phone, profile.User.Email,
+            Admission = existing is null ? null : await AdmissionDto(existing, patientId)
+        });
         if (existing is not null && input.ExpectedAdmissionUpdatedAt != existing.UpdatedAt
             || existing is null && input.ExpectedAdmissionUpdatedAt.HasValue)
             throw new ApiException(409, "La ficha cambió. Recarga antes de guardar; tus cambios no se han aplicado.");
 
         var first = await FirstCompletedConsultation(patientId);
-        if (input.BirthDate.HasValue && (first ?? input.HistoricalFirstConsultationDate) < input.BirthDate)
+        if (input.BirthDate.HasValue && first < input.BirthDate)
             throw new ApiException(400, "La primera consulta no puede ser anterior al nacimiento.");
-        if (first.HasValue && input.HistoricalFirstConsultationDate != existing?.HistoricalFirstConsultationDate)
-            throw new ApiException(409, "La primera consulta ya está registrada en las citas finalizadas.");
         await ValidateAdmissionDoctor(input.AssignedDentistId, existing?.AssignedDentistId, "Odontólogo asignado");
         await ValidateAdmissionDoctor(input.ReferredByDoctorId, existing?.ReferredByDoctorId, "Referido por");
 
@@ -140,12 +154,9 @@ public sealed partial class ClinicalCareService
         a.ConsultationReason = Optional(input.ConsultationReason);
         a.Landline = Optional(input.Landline);
         a.ContactEmail = email;
-        a.RecordIdentifier = Optional(input.RecordIdentifier)?.ToUpperInvariant();
-        if (a.RecordIdentifier is not null && await db.PatientAdmissions.AnyAsync(x => x.PatientProfileId != patientId && x.RecordIdentifier == a.RecordIdentifier))
-            throw new ApiException(409, "El identificador de expediente ya está registrado.");
+        // The database assigns the unique record number once; client updates cannot replace it.
         a.AssignedDentistId = input.AssignedDentistId;
-        a.AdmissionDate = input.AdmissionDate;
-        if (!first.HasValue) a.HistoricalFirstConsultationDate = input.HistoricalFirstConsultationDate;
+        // AdmissionDate and HistoricalFirstConsultationDate are retained only as historical data.
         a.ReferralKind = Optional(input.ReferralKind);
         a.ReferredByDoctorId = input.ReferredByDoctorId;
         // Preserve the previous free-text referral as historical data, not as another editable source.
@@ -168,6 +179,10 @@ public sealed partial class ClinicalCareService
                 throw new ApiException(400, "Retira los medicamentos activos antes de confirmar que no toma medicación actual.");
         }
         if (input.MedicalReview is not null) await Review(patientId, input.MedicalReview);
+        if (encounterScope is not null) db.Add(new PatientConsultationProfileChange {
+            ClinicalEncounterId = encounterScope.Id, RecordedByUserId = Actor,
+            SnapshotJson = System.Text.Json.JsonSerializer.Serialize(new { AdmissionId = a.Id, Before = beforeSnapshot, Input = input })
+        });
         support.Audit("patient_identity_updated", "User", user.Id, Actor, metadata: new { PatientProfileId = patientId, AdmissionId = a.Id });
         support.Audit("patient_admission_saved", "PatientAdmission", a.Id, Actor);
         if (!input.Draft && previousStatus != "COMPLETE") support.Audit("patient_admission_completed", "PatientAdmission", a.Id, Actor);

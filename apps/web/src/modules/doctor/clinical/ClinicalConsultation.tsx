@@ -4,6 +4,8 @@ import ClinicalDocumentActions from './document/ClinicalDocumentActions';
 import RadiographsPanel from './radiographs/RadiographsPanel';
 import PeriodontalPanel from '../periodontal/PeriodontalPanel';
 import OdontogramPanel from '../odontogram/OdontogramPanel';
+import ImplantSurgeryPanel from '../implantSurgery/ImplantSurgeryPanel';
+import OrthodonticsPanel from '../orthodontics/OrthodonticsPanel';
 import {
   useEffect,
   useRef,
@@ -35,12 +37,21 @@ import PainIntensitySelector from './PainIntensitySelector';
 import PatientAdmissionSheet from './PatientAdmissionSheet';
 import ClinicalMedicalAlerts from './ClinicalMedicalAlerts';
 import ClinicalPatientHeader from './ClinicalPatientHeader';
+import PlansAndPaymentsPanel from './billing/PlansAndPaymentsPanel';
+import PatientRecordSummary from './summary/PatientRecordSummary';
+import usePatientConsultation from './consultation/usePatientConsultation';
+import { ActiveConsultationBanner, StartConsultationForm } from './consultation/ConsultationForms';
+import ConsultationSoap from './consultation/ConsultationSoap';
+import { flushClinicalDrafts } from '../../../services/clinicalWriteScope';
 
 const tabs = [
+  'Resumen',
   'Ficha del paciente',
   'Consulta actual',
   'Antecedentes médicos',
   'Odontograma',
+  'Implantología y cirugía',
+  'Ortodoncia',
   'Periodontograma',
   'Nota clínica',
   'Plan de tratamiento',
@@ -101,7 +112,7 @@ export default function ClinicalConsultation({
   const [loading, setLoading] = useState(true);
 
   const [tab, setTab] = useState<string>(
-    patientId ? 'Ficha del paciente' : 'Consulta actual'
+    patientId ? 'Resumen' : 'Consulta actual'
   );
 
   const [episode, setEpisode] = useState('');
@@ -111,7 +122,34 @@ export default function ClinicalConsultation({
   const [history, setHistory] = useState<History | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [odontogramVisited, setOdontogramVisited] = useState(false);
+  const [implantSurgeryVisited, setImplantSurgeryVisited] = useState(false);
+  const [orthodonticsVisited, setOrthodonticsVisited] = useState(false);
   const [periodontalVisited, setPeriodontalVisited] = useState(false);
+  const [summaryPlanId, setSummaryPlanId] = useState<string>();
+  const [startingConsultation, setStartingConsultation] = useState(false);
+  const [summaryRevision, setSummaryRevision] = useState(0);
+  const [consultationSoapVisited, setConsultationSoapVisited] = useState(false);
+  const patientConsultation = usePatientConsultation(patientId, readOnly && permissions('clinical_history.view'), () => {
+    setSummaryRevision(value => value + 1);
+    setTab('Resumen');
+    void load();
+  });
+  const activeSession = patientConsultation.session;
+  const scopedEncounterId = readOnly ? activeSession?.activeEncounterId ?? null : data?.encounter?.id ?? null;
+  const scopeKey = readOnly ? activeSession?.activeEncounterId ?? 'patient-record' : appointmentId;
+  const navigationLock = useRef(false);
+  async function requestTab(next: string) {
+    if (next === tab || navigationLock.current) return;
+    navigationLock.current = true;
+    try { if (readOnly) await flushClinicalDrafts(); setTab(next); }
+    catch (error) { patientConsultation.setError(error instanceof Error ? error.message : 'Guarda o cancela los cambios pendientes antes de cambiar de sección.'); }
+    finally { navigationLock.current = false; }
+  }
+  async function requestNewConsultation() {
+    try { await flushClinicalDrafts(); setStartingConsultation(true); }
+    catch (error) { patientConsultation.setError(error instanceof Error ? error.message : 'Guarda o cancela los cambios pendientes antes de iniciar la consulta.'); }
+  }
+  useEffect(() => { setStartingConsultation(false); setConsultationSoapVisited(false); }, [patientId]);
 
   const paymentKey = useRef(crypto.randomUUID());
 
@@ -313,6 +351,9 @@ export default function ClinicalConsultation({
             )}
 
             {/* SUBNAVEGACIÓN HORIZONTAL */}
+            {readOnly && patientConsultation.loading && <p role="status">Buscando consulta activa…</p>}
+            {readOnly && !activeSession && patientConsultation.error && <div className="card"><p role="alert">{patientConsultation.error}</p><button type="button" onClick={patientConsultation.reload}>Reintentar consulta activa</button></div>}
+            {readOnly && activeSession && <ActiveConsultationBanner key={activeSession.id} session={activeSession} busy={patientConsultation.busy} error={patientConsultation.error} onSelect={patientConsultation.select} onAdd={patientConsultation.add} onComplete={patientConsultation.complete} onReload={patientConsultation.reload}/>}
             <nav
               className="clinical-tabs"
               aria-label="Secciones de consulta"
@@ -320,8 +361,11 @@ export default function ClinicalConsultation({
               {tabs
                 .filter(
                   t =>
+                    (readOnly || t !== 'Resumen') &&
                     (!readOnly || t !== 'Consulta actual') &&
                     (!readOnly || t !== 'Antecedentes médicos') &&
+                    (readOnly || t !== 'Implantología y cirugía') &&
+                    (readOnly || t !== 'Ortodoncia') &&
                     (
                       t !== 'Plan de tratamiento' ||
                       can('treatments.view')
@@ -334,10 +378,19 @@ export default function ClinicalConsultation({
                     className="clinical-tabs__button"
                     aria-pressed={tab === t}
                     onClick={() => {
-                      setTab(t);
+                      void requestTab(t);
+                      if (t === 'Nota clínica') setConsultationSoapVisited(true);
 
                       if (t === 'Odontograma') {
                         setOdontogramVisited(true);
+                      }
+
+                      if (t === 'Implantología y cirugía') {
+                        setImplantSurgeryVisited(true);
+                      }
+
+                      if (t === 'Ortodoncia') {
+                        setOrthodonticsVisited(true);
                       }
 
                       if (t === 'Periodontograma') {
@@ -356,7 +409,7 @@ export default function ClinicalConsultation({
                       }
                     }}
                   >
-                    {t}
+                    {t === 'Plan de tratamiento' ? 'Planes y pagos' : t}
                   </button>
                 ))}
             </nav>
@@ -375,6 +428,22 @@ export default function ClinicalConsultation({
               />
             )}
 
+            {readOnly && tab === 'Resumen' && !startingConsultation && (
+              <PatientRecordSummary
+                key={data.patient.id + summaryRevision}
+                patient={data.patient}
+                admission={data.admission}
+                onNewConsultation={permissions('clinical_history.create') && !activeSession ? () => void requestNewConsultation() : undefined}
+                newConsultationDisabled={patientConsultation.loading || patientConsultation.busy || !!activeSession}
+                onNavigate={(section, focusId) => {
+                  if (section === 'Plan de tratamiento') setSummaryPlanId(focusId);
+                  if (section === 'Odontograma') setOdontogramVisited(true);
+                  void requestTab(section);
+                }}
+              />
+            )}
+            {readOnly && startingConsultation && !activeSession && <StartConsultationForm key={data.patient.id} patientId={data.patient.id} patientName={`${data.patient.firstName} ${data.patient.lastName}`} busy={patientConsultation.busy} error={patientConsultation.error} onCancel={() => setStartingConsultation(false)} onStart={async input => { const next = await patientConsultation.start(input); if (next) { setStartingConsultation(false); setTab('Ficha del paciente'); setSummaryRevision(value => value + 1); } return next; }}/>}
+
             {/* FICHA DEL PACIENTE / ADMISIÓN */}
             {tab === 'Ficha del paciente' && (
               <PatientAdmissionSheet
@@ -387,20 +456,20 @@ export default function ClinicalConsultation({
                 onSave={saveAdmission}
                 onNext={() =>
                   readOnly
-                    ? (setOdontogramVisited(true), setTab('Odontograma'))
-                    : setTab('Consulta actual')
+                    ? (setOdontogramVisited(true), void requestTab('Odontograma'))
+                    : void requestTab('Consulta actual')
                 }
                 onMedical={() =>
                   readOnly
-                    ? (setOdontogramVisited(true), setTab('Odontograma'))
-                    : setTab('Antecedentes médicos')
+                    ? (setOdontogramVisited(true), void requestTab('Odontograma'))
+                    : void requestTab('Antecedentes médicos')
                 }
                 onOdontogram={() => {
                   setOdontogramVisited(true);
-                  setTab('Odontograma');
+                  void requestTab('Odontograma');
                 }}
                 onTreatments={() =>
-                  setTab('Plan de tratamiento')
+                  void requestTab('Plan de tratamiento')
                 }
               />
             )}
@@ -408,14 +477,12 @@ export default function ClinicalConsultation({
             {/* RADIOGRAFÍAS */}
             {tab === 'Radiografías' && (
               <RadiographsPanel
-                key={data.patient.id + contextUrl}
+                key={data.patient.id + contextUrl + scopeKey}
                 patientId={data.patient.id}
                 encounterId={
-                  readOnly
-                    ? null
-                    : data.encounter?.id ?? null
+                  scopedEncounterId
                 }
-                canUpload={can('clinical_history.create')}
+                canUpload={readOnly ? !!activeSession && permissions('clinical_history.create') : can('clinical_history.create')}
               />
             )}
 
@@ -423,10 +490,10 @@ export default function ClinicalConsultation({
             {periodontalVisited && (
               <div hidden={tab !== 'Periodontograma'}>
                 <PeriodontalPanel
-                  key={data.patient.id + appointmentId}
+                  key={data.patient.id + scopeKey}
                   patientId={data.patient.id}
-                  encounterId={data.encounter?.id ?? null}
-                  readOnly={readOnly}
+                  encounterId={scopedEncounterId}
+                  readOnly={readOnly && !activeSession}
                 />
               </div>
             )}
@@ -435,9 +502,9 @@ export default function ClinicalConsultation({
             {odontogramVisited && (
               <div hidden={tab !== 'Odontograma'}>
                 <OdontogramPanel
-                  key={data.patient.id + appointmentId}
+                  key={data.patient.id + scopeKey}
                   patientId={data.patient.id}
-                  encounterId={data.encounter?.id ?? null}
+                  encounterId={scopedEncounterId}
                   readOnly={readOnly}
                   patient={data.patient}
                   appointment={data.appointment}
@@ -447,8 +514,37 @@ export default function ClinicalConsultation({
                   canPrint={can('clinical_history.view')}
                   onNext={() => {
                     setPeriodontalVisited(true);
-                    setTab('Periodontograma');
+                    void requestTab('Periodontograma');
                   }}
+                />
+              </div>
+            )}
+
+            {implantSurgeryVisited && (
+              <div hidden={tab !== 'Implantología y cirugía'}>
+                <ImplantSurgeryPanel
+                  key={data.patient.id + scopeKey}
+                  patient={data.patient}
+                  admission={data.admission ?? null}
+                  canEdit={permissions('clinical_history.update')}
+                  canPrint={can('clinical_history.view')}
+                />
+              </div>
+            )}
+
+            {orthodonticsVisited && (
+              <div hidden={tab !== 'Ortodoncia'}>
+                <OrthodonticsPanel
+                  key={data.patient.id + scopeKey}
+                  patient={data.patient}
+                  admission={data.admission ?? null}
+                  canEdit={permissions('clinical_history.update')}
+                  canPrint={can('clinical_history.view')}
+                  onSourcesSaved={sources => setData(current => current?.patient.id === data.patient.id ? {
+                    ...current,
+                    admission: sources.admission,
+                    latestReview: sources.latestReview
+                  } : current)}
                 />
               </div>
             )}
@@ -617,7 +713,7 @@ export default function ClinicalConsultation({
                     <button
                       className="secondary"
                       onClick={() =>
-                        setTab('Antecedentes médicos')
+                        void requestTab('Antecedentes médicos')
                       }
                     >
                       Actualizar antecedentes
@@ -678,7 +774,8 @@ export default function ClinicalConsultation({
             )}
 
             {/* NOTA CLÍNICA */}
-            {tab === 'Nota clínica' && (
+            {consultationSoapVisited && readOnly && activeSession && <div hidden={tab !== 'Nota clínica'}><ConsultationSoap key={activeSession.id + activeSession.activeEncounterId} session={activeSession} canEdit={permissions('clinical_history.update')} onSaved={patientConsultation.adopt}/></div>}
+            {tab === 'Nota clínica' && !(readOnly && activeSession) && (
               <section className="card">
                 <h2>Nota clínica SOAP</h2>
 
@@ -780,13 +877,17 @@ export default function ClinicalConsultation({
             {/* TRATAMIENTOS: HISTORIAL COMPARTIDO */}
             {tab === 'Plan de tratamiento' &&
               readOnly && (
-                <section className="card">
+                <>
+                  <PlansAndPaymentsPanel patient={data.patient} admission={data.admission ?? null} canPrint={permissions('payments.view')} initialPlanId={summaryPlanId} />
+                  <details className="card">
+                    <summary>Historial clínico de tratamientos</summary>
                   <SharedClinicalHistory
                     key={data.patient.id}
                     patientId={data.patient.id}
                     treatmentsOnly
                   />
-                </section>
+                  </details>
+                </>
               )}
 
             {/* TRATAMIENTOS: CONSULTA ACTUAL */}
@@ -1162,7 +1263,7 @@ export default function ClinicalConsultation({
 
                 {can('clinical_history.view') && (
                   <ClinicalDocumentActions
-                    key={data.patient.id + contextUrl}
+                    key={data.patient.id + contextUrl + scopeKey}
                     patientId={data.patient.id}
                   />
                 )}
@@ -1251,4 +1352,3 @@ export default function ClinicalConsultation({
     </AdminLayout>
   );
 }
-  

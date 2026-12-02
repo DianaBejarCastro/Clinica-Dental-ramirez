@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useClinicalDraft } from '../../../../services/useClinicalDraft';
 import { api, ApiError } from '../../../../services/api';
 import MediaDialog from '../../../gallery/MediaDialog';
 import { localToday } from '../../../patient/PatientFields';
@@ -68,6 +69,8 @@ export default function RadiographsPanel({ patientId, encounterId, canUpload }: 
   const root = `/api/doctor/patients/${encodeURIComponent(patientId)}/radiographs`;
   const [page, setPage] = useState(1), [revision, setRevision] = useState(0), [data, setData] = useState<RadiographPage | null>(null);
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState(''), [success, setSuccess] = useState('');
+  const [uploadDirty, setUploadDirty] = useState(false);
+  useClinicalDraft('radiograph-upload', uploadDirty || busy, async () => { throw new Error('Guarda el estudio radiográfico antes de cambiar de tratamiento o finalizar la consulta.'); });
   const generation = useRef(0);
   useEffect(() => { generation.current++; return () => { generation.current++; }; }, [root]);
   useEffect(() => {
@@ -89,7 +92,7 @@ export default function RadiographsPanel({ patientId, encounterId, canUpload }: 
     try {
       await api<{ id: string }>(root, 'POST', body);
       if (current !== generation.current) return;
-      form.reset(); setSuccess('Estudio radiográfico registrado. Los archivos originales se conservan sin modificaciones.'); setPage(1); setRevision(value => value + 1);
+      form.reset(); setUploadDirty(false); setSuccess('Estudio radiográfico registrado. Los archivos originales se conservan sin modificaciones.'); setPage(1); setRevision(value => value + 1);
     } catch (reason) { if (current === generation.current) setError(errorMessage(reason)); }
     finally { if (current === generation.current) setBusy(false); }
   }
@@ -98,7 +101,7 @@ export default function RadiographsPanel({ patientId, encounterId, canUpload }: 
     {loading && <p role="status">Cargando radiografías…</p>}{error && <p role="alert" className="error">{error}</p>}{success && <p role="status" className="success">{success}</p>}
     {!loading && !data && <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Reintentar</button>}
     {data && !data.storageAvailable && <p role="status">El almacenamiento privado no está disponible. Puedes consultar los datos de los estudios; la carga y los archivos estarán disponibles cuando se configure.</p>}
-    {canUpload && data && <details className="radiograph-upload"><summary>Agregar estudio radiográfico</summary><form onSubmit={event => void upload(event)}>
+    {canUpload && data && <details className="radiograph-upload"><summary>Agregar estudio radiográfico</summary><form onChange={() => setUploadDirty(true)} onSubmit={event => void upload(event)}>
       <fieldset disabled={busy || !data.storageAvailable}><legend>Nuevo estudio</legend><div className="clinical-fields">
         <label>Tipo de radiografía<select name="StudyType" defaultValue="PANORAMIC" required>{Object.entries(studyTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Fecha de adquisición<input name="AcquiredOn" type="date" required max={localToday()} /></label>
@@ -108,6 +111,7 @@ export default function RadiographsPanel({ patientId, encounterId, canUpload }: 
         <label>Archivos originales<input name="Files" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple required aria-describedby="radiograph-file-help" /></label>
       </div><p id="radiograph-file-help" className="muted">De 1 a 6 imágenes. Máximo 20 MB por archivo y 60 MB por estudio. Se preservan los originales; no pueden reemplazarse ni eliminarse desde este panel.</p>
         <button type="submit" className="primary-action">{busy ? 'Guardando estudio…' : 'Guardar estudio'}</button>
+        <button type="reset" className="secondary" disabled={busy} onClick={() => setUploadDirty(false)}>Cancelar carga</button>
       </fieldset></form></details>}
     {data && !loading && <>
       {data.items.length === 0 ? <p>No hay estudios radiográficos registrados.</p> : <ol className="radiograph-studies">{data.items.map(study => <li key={study.id}>

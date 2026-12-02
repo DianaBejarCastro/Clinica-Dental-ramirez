@@ -1,0 +1,85 @@
+.implant-surgery-panel{container-type:inline-size;min-width:0;background:#f8fcfc;color:#173747;padding:14px;font-size:.8rem;border:1px solid #d5e7e9;border-radius:10px}
+.implant-surgery-panel *{box-sizing:border-box}
+.implant-surgery-panel .implant-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.implant-heading>div:first-child{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.implant-surgery-panel .implant-heading h1{font-size:1.2rem;line-height:1.3;margin:0;color:#102b3e}
+.implant-heading p{margin:3px 0 0;font-size:.76rem;color:#49616e}
+.implant-surgery-panel .implant-section-icon{width:22px;height:22px;flex:0 0 22px;color:#008b83}
+.implant-toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.implant-surgery-panel button{min-height:40px;white-space:normal;overflow-wrap:anywhere;font-size:.76rem}
+.implant-surgery-panel .implant-columns{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:16px;align-items:start}
+.implant-main-column,.implant-side-column{display:grid;gap:14px;min-width:0}
+.implant-card{min-width:0;border:1px solid #cfe4e7;border-radius:11px;overflow:hidden;background:#fff;box-shadow:0 2px 5px #123a4610}
+.implant-surgery-panel .implant-card>h2{display:flex;align-items:center;gap:8px;margin:0;padding:9px 12px;min-height:40px;background:linear-gradient(100deg,#d9f3ef,#edf9f8);font-size:.9rem;line-height:1.25;color:#123743}
+.implant-card-body{padding:10px 12px;min-width:0}
+.implant-surgery-panel .implant-card label{display:flex;flex-direction:column;align-items:stretch;align-content:start;gap:4px;margin:0;min-width:0;font-size:.73rem;line-height:1.35;color:#29434d}
+.implant-surgery-panel input:not([type=checkbox]),.implant-surgery-panel textarea,.implant-surgery-panel select{width:100%;min-width:0;margin:0;border:1px solid #cadbe1;border-radius:5px;padding:6px 8px;min-height:34px;background:#fff;color:#243e4c;font:inherit;line-height:1.4}
+.implant-surgery-panel input:read-only{background:#f6fafb}
+.implant-surgery-panel input:disabled,.implant-surgery-panel textarea:disabled{color:#344f5d;opacity:1;-webkit-text-fill-color:#344f5d;background:#fafcfd}
+.implant-surgery-panel textarea{resize:vertical;min-height:88px}
+.implant-surgery-panel .implant-card fieldset{display:block;min-width:0;margin:0;padding:0;border:0}
+.implant-surgery-panel .implant-profile{display:flex;gap:12px;align-items:center;min-width:0}
+.implant-avatar{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border-radius:50%;background:#dbf4f2;color:#007d7b;font-size:1.25rem;font-weight:800;border:1px solid #d0ecea}
+.implant-patient-identity{flex:1;min-width:0}
+.implant-patient-identity>strong{font-size:.94rem;line-height:1.4;color:#102c40;overflow-wrap:anywhere}
+.implant-surgery-panel .implant-card dl{margin:5px 0;font-size:.7rem}
+.implant-surgery-panel .implant-patient-identity dl{display:flex;flex-wrap:wrap;gap:5px 12px}
+.implant-surgery-panel dl>div{display:flex;flex-wrap:wrap;gap:4px}
+.implant-surgery-panel dt{font-weight:500;color:#516b77}
+.implant-surgery-panel dd{margin:0;overflow-wrap:anywhere}
+.implant-patient-identity p{font-size:.7rem;margin:4px 0;overflow-wrap:anywhere}
+.implant-patient-identity p span{margin-left:8px}
+.implant-patient-file{border-left:1px solid #d9e5e7;padding-left:10px;flex:0 1 155px}
+.implant-patient-file>div{margin-bottom:4px}
+.implant-surgery-panel .implant-patient-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.implant-span-two{grid-column:span 2}
+.implant-source-note{font-size:.66rem;line-height:1.45;color:#5b717b;margin:8px 0 0}
+.implant-planning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
+.implant-planning-grid textarea{min-height:108px}
+.implant-surgery-panel .implant-card .implant-authorization-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:9px}
+.implant-full{grid-column:1/-1}
+.implant-authorization-fields>.implant-signature{grid-column:span 1}
+.implant-consent-text{padding:0 0 8px;font-size:.72rem;line-height:1.45}
+.implant-surgery-panel .implant-consent-text h3{margin:0 0 8px;font-size:.8rem;line-height:1.3}
+.implant-consent-text p{margin:7px 0}
+.implant-surgery-panel .implant-card .implant-consent-answers{display:grid;gap:9px}
+.implant-surgery-panel .implant-card .implant-consent-answer label{display:flex;flex-direction:row;align-items:flex-start;gap:7px;font-size:.69rem}
+.implant-surgery-panel input[type=checkbox]{flex:0 0 16px;width:16px;height:16px;margin:1px 0 0;accent-color:#008e84}
+.implant-answer-state{display:inline-block;margin:3px 0 0 23px;font-size:.65rem;color:#526e79}
+.implant-surgery-panel .implant-reset-answer{min-height:28px;padding:2px 6px;margin-left:7px;border:0;background:transparent;color:#007f7b;text-decoration:underline;font-size:.65rem}
+.implant-consent-signatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.implant-signature{min-width:0}
+.implant-surgery-panel .implant-signature canvas{display:block;width:100%;height:70px;border:1px solid #cadbe1;border-top:0;border-radius:0 0 5px 5px;touch-action:none;background:#fafdfd;cursor:crosshair}
+.implant-signature-preview{height:58px;min-width:0;border:1px solid #dce7e9;border-top:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#fbfdfd;overflow:hidden;color:#506874}
+.implant-signature-preview img{max-width:100%;max-height:100%;object-fit:contain}
+.implant-signature-preview span{font-family:Georgia,serif;font-style:italic;font-size:.88rem;overflow-wrap:anywhere}
+.implant-signature p{font-size:.63rem;line-height:1.4;color:#5d747d;margin:4px 0}
+.implant-surgery-panel .implant-signature button{min-height:32px;font-size:.65rem;padding:4px 6px}
+.implant-consent-date{margin-top:12px!important;max-width:200px}
+.implant-followup-scroll{max-width:100%;overflow:auto;border:1px solid #d4e3e8;border-radius:5px}
+.implant-surgery-panel table{width:100%;border-collapse:collapse;font-size:.7rem;margin:0;min-width:380px}
+.implant-surgery-panel th,.implant-surgery-panel td{border:1px solid #d8e5e8;padding:5px;text-align:left;vertical-align:top}
+.implant-surgery-panel th{background:#e1f2f0;font-weight:700;white-space:normal}
+.implant-surgery-panel .implant-followup-scroll input,.implant-surgery-panel .implant-followup-scroll textarea{font-size:.68rem;min-height:32px;padding:5px;border-color:transparent;background:transparent}
+.implant-followup-scroll td:first-child{min-width:110px}
+.implant-followup-scroll td:nth-child(2){min-width:150px}
+.implant-followup-scroll td:nth-child(3){min-width:115px}
+.implant-surgery-panel .implant-followup-scroll textarea{min-height:50px}
+.implant-add-followup{margin-top:9px}
+.implant-error,.implant-success{margin:10px 0;padding:10px 12px;border-radius:6px;line-height:1.5;overflow-wrap:anywhere}
+.implant-error{background:#fff5f4;border:1px solid #f1c4c0;color:#953c35}
+.implant-error button{margin:8px 0 0;display:block}
+.implant-success{background:#e8f7f0;border:1px solid #bfe6d4;color:#24624b}
+.implant-version{font-size:.68rem;color:#617883;margin:12px 0 0;overflow-wrap:anywhere}
+.implant-history{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.implant-history>label{flex:1 1 220px;max-width:400px}.implant-history-notice{padding:8px 12px;background:#edf7f8;border:1px solid #cde4e8;border-radius:6px;font-size:.74rem;line-height:1.5}
+.implant-confirm{box-sizing:border-box;width:min(450px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border:1px solid #cfdee4;border-radius:12px;padding:24px;color:#21414d;overflow:auto}
+.implant-confirm::backdrop{background:#12374566}
+.implant-confirm h2{font-size:1.1rem;line-height:1.5;margin:0 0 10px}
+.implant-confirm p{font-size:.82rem;line-height:1.5}
+.implant-dialog-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+.implant-dialog-actions button{min-width:64px;min-height:44px}
+.implant-surgery-panel :focus-visible,.implant-confirm :focus-visible{outline:3px solid #0c9990;outline-offset:3px}
+@container(max-width:1000px){.implant-surgery-panel .implant-columns{grid-template-columns:minmax(0,1fr) minmax(0,.85fr)}.implant-surgery-panel .implant-profile{flex-wrap:wrap}.implant-surgery-panel .implant-patient-file{flex:1 1 100%;border-left:0;border-top:1px solid #d9e5e7;padding:8px 0 0;display:flex;gap:12px;flex-wrap:wrap}.implant-surgery-panel .implant-patient-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.implant-surgery-panel .implant-planning-grid{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:740px){.implant-surgery-panel .implant-columns{grid-template-columns:minmax(0,1fr)}.implant-surgery-panel .implant-planning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.implant-surgery-panel .implant-heading{align-items:flex-start}.implant-surgery-panel .implant-toolbar{width:100%}.implant-surgery-panel .implant-toolbar button{flex:1;min-height:44px}.implant-surgery-panel .implant-patient-file{flex-basis:100%}}
+@container(max-width:400px){.implant-surgery-panel .implant-planning-grid,.implant-surgery-panel .implant-card .implant-authorization-fields,.implant-surgery-panel .implant-consent-signatures{grid-template-columns:minmax(0,1fr)}.implant-surgery-panel .implant-authorization-fields>.implant-signature{grid-column:auto}.implant-surgery-panel .implant-heading h1{font-size:1.05rem}.implant-surgery-panel .implant-card-body{padding:10px}.implant-surgery-panel .implant-patient-fields{grid-template-columns:minmax(0,1fr)}.implant-surgery-panel .implant-span-two{grid-column:auto}.implant-surgery-panel .implant-patient-identity p span{display:block;margin:4px 0 0}.implant-surgery-panel .implant-avatar{width:48px;height:48px;flex-basis:48px}}
+@media print{.implant-surgery-panel .implant-toolbar,.implant-surgery-panel .implant-source-note,.implant-surgery-panel .implant-add-followup,.implant-surgery-panel .implant-reset-answer,.implant-surgery-panel button{display:none!important}.implant-surgery-panel{padding:0;border:0;background:#fff}.implant-surgery-panel .implant-columns{display:block}.implant-surgery-panel .implant-card{break-inside:avoid;margin-bottom:10px;box-shadow:none}.implant-surgery-panel .implant-followup-scroll{overflow:visible}.implant-surgery-panel table{min-width:0}.implant-confirm{display:none!important}}

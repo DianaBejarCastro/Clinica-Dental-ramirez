@@ -1,0 +1,124 @@
+.orthodontics-panel{container-type:inline-size;min-width:0;padding:12px;background:#f7fcfc;border:1px solid #d2e7e9;border-radius:10px;color:#183744;font-size:.77rem}
+.orthodontics-panel *{box-sizing:border-box}
+.orthodontics-panel .ortho-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.orthodontics-panel .ortho-heading>div:first-child{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.orthodontics-panel .ortho-heading h1{margin:0;color:#102d3b;font-size:1.16rem;line-height:1.25}
+.orthodontics-panel .ortho-heading p{margin:3px 0 0;font-size:.72rem;color:#526c78}
+.orthodontics-panel .ortho-icon{width:21px;height:21px;flex:0 0 21px;color:#009688}
+.orthodontics-panel .ortho-toolbar{display:flex;flex-wrap:wrap;gap:7px}
+.orthodontics-panel button{min-height:40px;font-size:.73rem;white-space:normal;overflow-wrap:anywhere}
+.orthodontics-panel .ortho-summary{display:flex;align-items:center;gap:13px;padding:12px;background:linear-gradient(100deg,#e2f6f3,#e8f7fa);border:1px solid #d2e9e8;border-radius:10px;min-width:0;margin-bottom:10px}
+.orthodontics-panel .ortho-avatar{width:60px;height:60px;flex:0 0 60px;display:grid;place-items:center;border-radius:50%;background:#ccefed;color:#007e7b;font-size:1.2rem;font-weight:800;border:2px solid #fff}
+.orthodontics-panel .ortho-patient{flex:1 1 300px;min-width:0}
+.orthodontics-panel .ortho-patient>strong{font-size:.97rem;color:#102b3c;overflow-wrap:anywhere}
+.orthodontics-panel .ortho-patient p{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.67rem;margin:5px 0;overflow-wrap:anywhere}
+.orthodontics-panel .ortho-summary dl{margin:0;padding-left:12px;border-left:1px solid #cbdfe4;flex:0 1 180px;font-size:.68rem;min-width:0}
+.orthodontics-panel .ortho-summary dl>div{display:flex;flex-wrap:wrap;gap:3px 7px;margin:4px 0}
+.orthodontics-panel .ortho-summary dt{color:#4b7077;font-weight:500}
+.orthodontics-panel .ortho-summary dd{margin:0;overflow-wrap:anywhere}
+.orthodontics-panel .ortho-reason{flex:0 1 270px;min-width:0;font-size:.7rem;display:flex;flex-direction:column;gap:4px}
+.orthodontics-panel .ortho-reason textarea{width:100%;min-height:48px;resize:vertical;font:inherit;border:1px solid #c9e3e5;border-radius:5px;padding:6px;background:#f8fdfd;color:#29424d}
+.orthodontics-panel .ortho-stages{display:grid;grid-template-columns:1.5fr 1fr 1fr .8fr 1fr;gap:8px;margin:0 0 5px;padding:0;list-style:none;font-size:.65rem}
+.orthodontics-panel .ortho-stages li{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;min-width:0;line-height:1.3;border:1px solid #d3e0e6;border-radius:22px;background:#eef7f9;color:#506a76}
+.orthodontics-panel .ortho-stages li[aria-current=step]{background:linear-gradient(100deg,#009f90,#00867d);color:#fff;border-color:#008e82}
+.orthodontics-panel .ortho-stages li>span{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%}
+.orthodontics-panel .ortho-stage-note{margin:4px 0 9px;color:#5f7681;font-size:.65rem}
+.orthodontics-panel .ortho-editable,.orthodontics-panel .ortho-card fieldset{display:block;min-width:0;margin:0;padding:0;border:0}
+.orthodontics-panel .ortho-general-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:start;margin-bottom:10px}
+.orthodontics-panel .ortho-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #d0e5e7;border-radius:9px;box-shadow:0 1px 4px #123d4b0d}
+.orthodontics-panel .ortho-card>h2{display:flex;align-items:center;gap:7px;margin:0;padding:7px 10px;background:linear-gradient(100deg,#dff4f0,#eaf8f8);color:#153746;font-size:.85rem;line-height:1.2;min-height:34px}
+.orthodontics-panel .ortho-card-body{padding:9px 10px;min-width:0}
+.orthodontics-panel .ortho-card label{display:flex;flex-direction:column;align-items:stretch;align-self:start;gap:3px;margin:0;min-width:0;font-size:.69rem;line-height:1.3;color:#29434c}
+.orthodontics-panel .ortho-card input:not([type=radio]),.orthodontics-panel .ortho-card select,.orthodontics-panel .ortho-card textarea{box-sizing:border-box;width:100%;min-width:0;min-height:30px;margin:0;padding:4px 7px;border:1px solid #cbdfe3;border-radius:5px;font:inherit;line-height:1.35;background:#fff;color:#263f4c}
+.orthodontics-panel .ortho-card input:read-only{background:#f4fafb}
+.orthodontics-panel .ortho-card input:disabled,.orthodontics-panel .ortho-card textarea:disabled,.orthodontics-panel .ortho-card select:disabled{color:#344f5d;opacity:1;-webkit-text-fill-color:#344f5d;background:#f9fcfd}
+.orthodontics-panel .ortho-card input[type=radio]{width:13px;height:13px;flex:0 0 13px;margin:0;accent-color:#00998c}
+.orthodontics-panel .ortho-two-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.orthodontics-panel .ortho-span-two{grid-column:span 2}
+.orthodontics-panel .ortho-unit{display:flex;align-items:center;min-width:0;border:1px solid #cbdfe3;border-radius:5px;background:#edf5f7;overflow:hidden}
+.orthodontics-panel .ortho-card .ortho-unit input{border:0;border-radius:0;flex:1 1 0;min-width:0}
+.orthodontics-panel .ortho-unit>span{padding:0 7px;color:#617781;font-size:.65rem;flex:0 0 auto}
+.orthodontics-panel .ortho-source-note{margin:7px 0 0;font-size:.62rem;line-height:1.4;color:#607884}
+.orthodontics-panel .ortho-family-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;align-items:start}
+.orthodontics-panel .ortho-card .ortho-boolean legend,.orthodontics-panel .ortho-card .ortho-choice legend{display:block;float:none;width:auto;margin:0 0 4px;padding:0;font-size:.68rem;line-height:1.35;font-weight:600;color:#294650}
+.orthodontics-panel .ortho-card .ortho-boolean>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px}
+.orthodontics-panel .ortho-card .ortho-boolean label{display:flex;flex-direction:row;align-items:center;gap:4px;font-size:.63rem;line-height:1.35;margin:0;min-height:21px}
+.orthodontics-panel .ortho-subheading{display:flex;align-items:center;gap:5px;margin:10px 0 7px;font-size:.73rem;border-bottom:1px solid #d9e7eb;padding-bottom:4px}
+.orthodontics-panel .ortho-subheading small{font-size:.66rem;font-weight:400}
+.orthodontics-panel .ortho-medical-history{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:5px 10px}
+.orthodontics-panel .ortho-medical-history .ortho-boolean{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px}
+.orthodontics-panel .ortho-medical-history .ortho-boolean legend{float:left;margin:0 5px 0 0;font-size:.63rem;max-width:45%;font-weight:400}
+.orthodontics-panel .ortho-medical-history .ortho-boolean>div{gap:4px 7px;justify-content:flex-end}
+.orthodontics-panel .ortho-medical-history .ortho-boolean label:last-child{font-size:.58rem;color:#657a83}
+.orthodontics-panel .ortho-medical-treatment{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-top:9px}
+.orthodontics-panel .ortho-medical-treatment>div{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;align-items:start}
+.orthodontics-panel .ortho-card textarea{resize:vertical;min-height:55px}
+.orthodontics-panel .ortho-other{margin-bottom:10px}
+.orthodontics-panel .ortho-other-fields{display:grid;grid-template-columns:1fr 1.6fr 1fr 1fr;gap:12px;align-items:start}
+.orthodontics-panel .ortho-voice{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.orthodontics-panel .ortho-facial-top{display:grid;grid-template-columns:1.4fr 1.3fr 1fr 1.1fr 1.1fr;gap:9px;padding-bottom:8px;border-bottom:1px solid #deeaed;align-items:start}
+.orthodontics-panel .ortho-card .ortho-choice{position:relative;min-width:0}
+.orthodontics-panel .ortho-card .ortho-choice>div{display:flex;flex-wrap:wrap;gap:5px;align-items:start}
+.orthodontics-panel .ortho-card .ortho-choice label{flex:1 1 0;align-items:center;gap:2px;padding:3px 2px;min-width:0;border:1px solid transparent;border-radius:5px}
+.orthodontics-panel .ortho-card .ortho-choice label:has(input:checked){background:#e4f6f1;border-color:#bce4d8}
+.orthodontics-panel .ortho-card .ortho-choice label>span{display:flex;align-items:center;gap:3px;line-height:1.2;font-size:.62rem;min-height:22px}
+.orthodontics-panel .ortho-illustration{display:block;width:58px;height:66px;max-width:100%;flex:0 0 auto}
+.orthodontics-panel .ortho-heads .ortho-illustration{height:62px;width:56px}
+.orthodontics-panel .ortho-measures h3,.orthodontics-panel .ortho-midlines h3{font-size:.68rem;line-height:1.3;margin:0 0 5px}
+.orthodontics-panel .ortho-measures>div{display:grid;grid-template-columns:65px minmax(0,1fr);gap:5px;align-items:center}
+.orthodontics-panel .ortho-measures .ortho-illustration{width:65px;height:95px}
+.orthodontics-panel .ortho-measures>div>div{display:grid;gap:4px;min-width:0}
+.orthodontics-panel .ortho-card .ortho-measures label{font-size:.58rem;gap:2px}
+.orthodontics-panel .ortho-card .ortho-measures input{min-height:25px;padding:2px 4px}
+.orthodontics-panel .ortho-face-choice{display:grid;grid-template-columns:55px minmax(0,1fr);gap:4px;align-items:center}
+.orthodontics-panel .ortho-face-choice .ortho-choice>div{flex-direction:column}
+.orthodontics-panel .ortho-profiles>div{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+.orthodontics-panel .ortho-profiles .ortho-illustration{height:62px;width:44px}
+.orthodontics-panel .ortho-card .ortho-profiles label>span{flex-direction:column;gap:3px;font-size:.6rem;text-align:center}
+.orthodontics-panel .ortho-facial-bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:12px;padding-top:8px;align-items:start}
+.orthodontics-panel .ortho-lips>div{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important}
+.orthodontics-panel .ortho-lips .ortho-illustration{width:58px;height:38px}
+.orthodontics-panel .ortho-card .ortho-lips label>span{font-size:.57rem;align-items:flex-start;line-height:1.25}
+.orthodontics-panel .ortho-facial-details{display:grid;grid-template-columns:1.15fr 1.2fr 1fr;gap:10px;min-width:0;align-items:start}
+.orthodontics-panel .ortho-noses .ortho-illustration{width:32px;height:40px}
+.orthodontics-panel .ortho-noses .ortho-choice label>span{font-size:.6rem}
+.orthodontics-panel .ortho-mouth{display:flex;gap:5px;align-items:center;min-width:0}
+.orthodontics-panel .ortho-mouth>label{flex:1;min-width:0}
+.orthodontics-panel .ortho-mouth .ortho-illustration{width:55px;height:58px}
+.orthodontics-panel .ortho-jaw{display:grid;grid-template-columns:minmax(0,1fr) 55px;gap:4px;align-items:start}
+.orthodontics-panel .ortho-jaw .ortho-choice{grid-column:1/-1}
+.orthodontics-panel .ortho-jaw .ortho-choice>div{display:grid!important;grid-template-columns:1fr}
+.orthodontics-panel .ortho-jaw .ortho-choice label{align-items:flex-start}
+.orthodontics-panel .ortho-jaw .ortho-illustration{height:60px}
+.orthodontics-panel .ortho-midlines{display:grid;gap:5px;min-width:0}
+.orthodontics-panel .ortho-card .ortho-reset{min-height:25px;padding:2px 4px;margin-top:3px;border:0;background:transparent;color:#007f77;font-size:.6rem;text-decoration:underline}
+.orthodontics-panel .ortho-history{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0}
+.orthodontics-panel .ortho-history>label{display:flex;flex-direction:column;gap:4px;font-size:.7rem;flex:1 1 230px;max-width:390px;min-width:0}
+.orthodontics-panel .ortho-history select{width:100%;min-width:0;min-height:36px;border:1px solid #cbdfe3;border-radius:5px;padding:5px;background:#fff;font:inherit}
+.orthodontics-panel .ortho-error,.orthodontics-panel .ortho-success,.orthodontics-panel .ortho-history-notice{margin:9px 0;padding:10px 12px;border:1px solid #d1e4e8;border-radius:6px;font-size:.74rem;line-height:1.45;overflow-wrap:anywhere}
+.orthodontics-panel .ortho-error{background:#fff7f7;border-color:#f0c5c5;color:#a12f2f}
+.orthodontics-panel .ortho-error button{margin:7px 0 0;display:block}
+.orthodontics-panel .ortho-success{background:#e9f8f1;border-color:#c0e6d5;color:#24634b}
+.orthodontics-panel .ortho-history-notice{background:#eef8fa}
+.orthodontics-panel .ortho-version{margin:10px 0 0;font-size:.67rem;color:#647d86}
+.orthodontics-panel :is(input,select,textarea,button):focus-visible{outline:2px solid #008f84;outline-offset:2px}
+.ortho-confirm{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid #c9dfe3;border-radius:12px;color:#203e4b}
+.ortho-confirm::backdrop{background:#153a4b66}
+.ortho-confirm h2{margin:0;font-size:1.1rem;line-height:1.4}
+.ortho-confirm p{font-size:.85rem;line-height:1.5}
+.ortho-confirm>div{display:flex;justify-content:flex-end;gap:10px}
+.ortho-confirm button{min-height:44px;min-width:64px}
+@container(max-width:1000px){.orthodontics-panel .ortho-summary{flex-wrap:wrap}.orthodontics-panel .ortho-reason{flex:1 1 100%}.orthodontics-panel .ortho-facial-top{grid-template-columns:repeat(3,minmax(0,1fr))}.orthodontics-panel .ortho-facial-bottom{grid-template-columns:1fr}.orthodontics-panel .ortho-facial-details{grid-template-columns:repeat(3,minmax(0,1fr))}.orthodontics-panel .ortho-medical-history{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,auto)}.orthodontics-panel .ortho-general-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr)}.orthodontics-panel .ortho-family-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.orthodontics-panel .ortho-medical-treatment>div{grid-template-columns:1fr}.orthodontics-panel .ortho-medical-treatment{grid-template-columns:1fr 1fr}}
+@container(max-width:700px){.orthodontics-panel .ortho-general-layout{grid-template-columns:1fr}.orthodontics-panel .ortho-stages{grid-template-columns:repeat(3,minmax(0,1fr))}.orthodontics-panel .ortho-other-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.orthodontics-panel .ortho-facial-top{grid-template-columns:repeat(2,minmax(0,1fr))}.orthodontics-panel .ortho-facial-details{grid-template-columns:repeat(2,minmax(0,1fr))}.orthodontics-panel .ortho-summary dl{flex:1 1 160px}.orthodontics-panel .ortho-toolbar{width:100%}.orthodontics-panel .ortho-toolbar button{flex:1}}
+@container(max-width:450px){.orthodontics-panel .ortho-heading h1{font-size:1.05rem}.orthodontics-panel .ortho-summary{gap:9px}.orthodontics-panel .ortho-avatar{width:48px;height:48px;flex-basis:48px}.orthodontics-panel .ortho-patient{flex-basis:160px}.orthodontics-panel .ortho-summary dl{flex-basis:100%;border-left:0;border-top:1px solid #cbdfe4;padding:7px 0 0}.orthodontics-panel .ortho-summary dl>div{gap:6px}.orthodontics-panel .ortho-stages{grid-template-columns:1fr 1fr;gap:5px}.orthodontics-panel .ortho-stages li:first-child{grid-column:1/-1}.orthodontics-panel .ortho-family-fields,.orthodontics-panel .ortho-other-fields,.orthodontics-panel .ortho-facial-top,.orthodontics-panel .ortho-facial-details{grid-template-columns:1fr}.orthodontics-panel .ortho-medical-history{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}.orthodontics-panel .ortho-medical-treatment{grid-template-columns:1fr}.orthodontics-panel .ortho-lips>div{grid-template-columns:repeat(3,minmax(0,1fr))}.orthodontics-panel .ortho-card input:not([type=radio]),.orthodontics-panel .ortho-card select{min-height:40px}.orthodontics-panel .ortho-card .ortho-boolean label,.orthodontics-panel .ortho-card .ortho-choice label{min-height:38px}.orthodontics-panel .ortho-card .ortho-reset{min-height:38px}.orthodontics-panel .ortho-heading button{min-height:44px}.orthodontics-panel .ortho-voice{grid-template-columns:1fr}.orthodontics-panel .ortho-card .ortho-boolean>div{gap:4px 10px}.orthodontics-panel .ortho-card .ortho-boolean label{font-size:.67rem}.orthodontics-panel .ortho-medical-history .ortho-boolean legend{max-width:100%;float:none}.orthodontics-panel .ortho-medical-history .ortho-boolean>div{justify-content:flex-start}.orthodontics-panel .ortho-card label{font-size:.73rem}.orthodontics-panel .ortho-measures>div{grid-template-columns:75px minmax(0,1fr)}.orthodontics-panel .ortho-illustration{height:76px}.orthodontics-panel .ortho-profiles .ortho-illustration{height:74px;width:56px}}
+@media print{.orthodontics-panel{border:0;padding:0;box-shadow:none;font-size:10pt}.orthodontics-panel .ortho-toolbar,.orthodontics-panel .ortho-history,.orthodontics-panel .ortho-reset,.orthodontics-panel .ortho-error{display:none!important}.orthodontics-panel .ortho-card{break-inside:avoid;box-shadow:none}.orthodontics-panel .ortho-stages{display:none}}
+.orthodontics-flow{min-width:0;container-type:inline-size}
+.orthodontics-flow>nav .ortho-stages{display:grid;grid-template-columns:1.5fr 1.2fr 1.2fr .8fr 1fr;gap:8px;margin:0 0 12px;padding:0;list-style:none;font-size:.7rem}
+.orthodontics-flow>nav .ortho-stages li{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;border:1px solid #d3e0e6;border-radius:22px;background:#eef7f9;color:#506a76;padding:6px 8px;line-height:1.3}
+.orthodontics-flow>nav .ortho-stages li:has(button){padding:0}
+.orthodontics-flow>nav .ortho-stages button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;width:100%;height:100%;margin:0;padding:6px 8px;border:0;border-radius:22px;font:inherit;white-space:normal;background:transparent;color:inherit;box-shadow:none}
+.orthodontics-flow>nav .ortho-stages li[aria-current=step]{background:#008f85;border-color:#008f85;color:white}
+.orthodontics-flow>nav .ortho-stages span{flex:0 0 22px;width:22px;height:22px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%}
+.orthodontics-flow>nav .ortho-stages button:focus-visible{outline:2px solid #006d68;outline-offset:3px}
+@container(max-width:700px){.orthodontics-flow>nav .ortho-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.orthodontics-flow>nav{display:none}}

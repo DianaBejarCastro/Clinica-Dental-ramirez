@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import RadiographsPanel, { type RadiographPage } from '../modules/doctor/clinical/radiographs/RadiographsPanel';
 import { setSession } from '../services/api';
+import { flushClinicalDrafts } from '../services/clinicalWriteScope';
 
 let data: RadiographPage;
 const file = { id: 'file', fileName: 'panoramica.png', mimeType: 'image/png', sizeBytes: 1024, width: 1000, height: 500 };
@@ -26,6 +27,14 @@ async function fill() {
   fireEvent.change(screen.getByLabelText('Fecha de adquisición'), { target: { value: '2026-01-02' } });
   await userEvent.upload(screen.getByLabelText('Archivos originales'), [new File(['one'], 'one.png', { type: 'image/png' }), new File(['two'], 'two.jpg', { type: 'image/jpeg' })]);
 }
+it('keeps a pending study in its original treatment until saved or explicitly cancelled', async () => {
+  await ready(); await fill();
+  await expect(flushClinicalDrafts()).rejects.toThrow('Guarda el estudio radiográfico');
+  expect((screen.getByLabelText('Archivos originales') as HTMLInputElement).files).toHaveLength(2);
+  await userEvent.click(screen.getByRole('button',{name:'Cancelar carga'}));
+  await expect(flushClinicalDrafts()).resolves.toBeUndefined();
+  expect(mock.mock.calls.some(([,init]) => init?.method==='POST')).toBe(false);
+});
 it('shows acquisition separately from upload metadata and does not fetch clinical images eagerly', async () => {
   await ready(); expect(screen.getByRole('heading', { level: 3 }).textContent).toContain('Panorámica');
   expect(document.querySelector('time[datetime="2026-01-02"]')).toBeTruthy(); expect(document.querySelector('time[datetime="2026-01-10T14:00:00Z"]')).toBeTruthy();

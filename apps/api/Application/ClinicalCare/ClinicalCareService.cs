@@ -13,7 +13,8 @@ namespace ClinicaRamirez.Api.Application.ClinicalCare;
 public sealed partial class ClinicalCareService(
     AppDbContext db,
     IdentitySupport support,
-    FinancialPayments payments)
+    FinancialPayments payments,
+    ConsultationWriteScope consultationScope)
 {
     private Guid Actor =>
         support.Actor ?? throw new ApiException(401, "Inicia sesión.");

@@ -26,7 +26,7 @@ public sealed class PatientAdmission
     public string? ConsultationReason { get; set; }
     public string? Landline { get; set; }
     public string? ContactEmail { get; set; }
-    public string? RecordIdentifier { get; set; }
+    public string RecordIdentifier { get; set; } = null!;
     public Guid? AssignedDentistId { get; set; }
     public DateOnly? AdmissionDate { get; set; }
     public DateOnly? HistoricalFirstConsultationDate { get; set; }

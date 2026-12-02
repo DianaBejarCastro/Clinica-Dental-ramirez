@@ -34,8 +34,7 @@ public sealed record PatientAdmissionSaveInput(
     bool? DrugAllergy,bool? FrequentFainting,bool? SurgicalRisk,[MaxLength(8000)] string? MedicalAlerts,[MaxLength(500)] string? ReferredBy,
     [MaxLength(8000)] string? ConsultationReason,[Required,MaxLength(8)] string Status,bool Draft,
     [MaxLength(8)] string? DocumentType=null,[MaxLength(50)] string? DocumentNumber=null,[MaxLength(2)] string? DocumentCountryCode=null,
-    [MaxLength(30)] string? Landline=null,[MaxLength(100)] string? RecordIdentifier=null,Guid? AssignedDentistId=null,
-    DateOnly? AdmissionDate=null,DateOnly? HistoricalFirstConsultationDate=null,[MaxLength(12)] string? ReferralKind=null,
+    [MaxLength(30)] string? Landline=null,Guid? AssignedDentistId=null,[MaxLength(12)] string? ReferralKind=null,
     Guid? ReferredByDoctorId=null,ReviewInput? MedicalReview=null,DateTime? ExpectedAdmissionUpdatedAt=null,bool UpdateIdentityDocument=false);
 public sealed record ClinicalPatient(Guid Id,string FirstName,string LastName,int? Age,DateOnly? BirthDate,string? Address,Guid UserId,string? Gender,string? DocumentType,string? DocumentNumber,string? DocumentCountryCode,string? Phone,string? Email,string? BloodType,string EmergencyContactName,string EmergencyContactPhone,DateOnly? FirstConsultationDate=null);
 public sealed record ClinicalAppointment(Guid Id,DateOnly Date,TimeOnly StartTime,TimeOnly EndTime,string? Reason,string Center,string Status);

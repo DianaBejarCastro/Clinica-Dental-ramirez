@@ -1,5 +1,6 @@
+import { useClinicalDraft } from '../../../services/useClinicalDraft';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { api, apiUrl, getSession } from '../../../services/api';
+import { api, apiUrl, ApiError, getSession } from '../../../services/api';
 import { documentTypes, issuingCountries } from '../../../components/IdentityDocumentFields';
 import { usePermissions } from '../../admin/shared';
 import type { AdmissionSaveInput, Allergy, Condition, Context, Medication, ReviewInput } from './types';
@@ -12,10 +13,25 @@ function display(value: unknown): string {
 const yesNo = (value: boolean | null | undefined) => value === true ? 'Sí' : value === false ? 'No' : 'No registrado';
 const lines = (value: string | null | undefined) => (value ?? '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 
-function SheetIcon({ kind, size = 16, className }: { kind: 'search' | 'save' | 'print' | 'form' | 'camera' | 'allergy' | 'pregnancy' | 'medication' | 'risk' | 'note'; size?: number; className?: string }) {
+function admissionError(error: unknown, operation: 'save' | 'doctors'): string {
+  const saving = operation === 'save';
+  const action = saving ? 'guardar la ficha' : 'cargar el catálogo de odontólogos';
+  const recovery = saving ? 'Tus cambios se conservan. Vuelve a intentarlo; si continúa, solicita revisar el servicio y las migraciones de la ficha.'
+    : 'Puedes seguir editando los demás datos. Vuelve a abrir la ficha para reintentar la carga.';
+  if (error instanceof ApiError) {
+    if (error.status === 401) return `Tu sesión venció. Inicia sesión de nuevo para ${action}.`;
+    if (error.status === 403) return `No tienes permiso para ${action}. Solicita acceso al administrador.`;
+    if (error.status === 404 || error.status === 405) return `El servicio para ${action} no está disponible. Solicita actualizar la API y aplicar las migraciones pendientes de la ficha. ${saving ? 'Tus cambios se conservan.' : 'Puedes seguir editando los demás datos.'}`;
+    if (error.status >= 500) return `El servidor no pudo ${action}. ${recovery}`;
+  }
+  const message = error instanceof Error ? error.message.trim() : '';
+  return message && message !== 'No se pudo completar la solicitud.' && message !== 'Failed to fetch'
+    ? message : `No fue posible ${action}. ${recovery}`;
+}
+
+function SheetIcon({ kind, size = 16, className }: { kind: 'save' | 'print' | 'form' | 'camera' | 'allergy' | 'pregnancy' | 'medication' | 'risk' | 'note'; size?: number; className?: string }) {
   return <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-    {kind === 'search' ? <><circle cx="11" cy="11" r="6" /><path d="m16 16 5 5" /></> :
-      kind === 'save' ? <path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 21v-7h8v7" /> :
+    {kind === 'save' ? <path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 21v-7h8v7" /> :
       kind === 'print' ? <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" /><path d="M18 12h.01" /></> :
       kind === 'camera' ? <><path d="M4 7h4l2-3h4l2 3h4v13H4z" /><circle cx="12" cy="13" r="4" /></> :
       kind === 'allergy' ? <><path d="M12 3 3 20h18Z" /><path d="M12 9v5m0 3h.01" /></> :
@@ -52,8 +68,7 @@ function initialForm(patient: Context['patient'], admission: Context['admission'
     postInjuryBleeding: admission?.postInjuryBleeding ?? null as boolean | null, drugAllergy: admission?.drugAllergy ?? null as boolean | null,
     frequentFainting: admission?.frequentFainting ?? null as boolean | null, surgicalRisk: admission?.surgicalRisk ?? null as boolean | null,
     medicalAlerts: lines(admission?.medicalAlerts), consultationReason: admission?.consultationReason ?? '',
-    recordIdentifier: admission?.recordIdentifier ?? '', assignedDentistId: admission?.assignedDentistId ?? '',
-    admissionDate: admission?.admissionDate ?? '', historicalFirstConsultationDate: admission?.historicalFirstConsultationDate ?? '',
+    assignedDentistId: admission?.assignedDentistId ?? '',
     referralKind: admission?.referralKind ?? '', referredByDoctorId: admission?.referredByDoctorId ?? '',
     status: admission?.status ?? 'DRAFT' as 'DRAFT' | 'COMPLETE',
   };
@@ -80,6 +95,23 @@ function BooleanRow({ label, value, disabled, onChange }: {
 type MedicalList = 'allergies' | 'conditions' | 'medications';
 const medicalName = (item: Allergy | Condition | Medication) => 'name' in item ? item.name : 'conditionName' in item ? item.conditionName : item.medicationName;
 
+function ConfirmAdmissionChanges({ saving, onCancel, onConfirm }: { saving: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    dialog.current?.showModal();
+    return () => { dialog.current?.close(); previous?.focus(); };
+  }, []);
+  return <dialog ref={dialog} className="admission-confirm-dialog" aria-labelledby="admission-confirm-title"
+    onCancel={event => { event.preventDefault(); if (!saving) onCancel(); }}>
+    <h2 id="admission-confirm-title">¿Estás seguro de que deseas guardar estos cambios?</h2>
+    <div className="actions">
+      <button type="button" className="secondary" disabled={saving} onClick={onCancel} autoFocus>No</button>
+      <button type="button" className="primary-action" disabled={saving} onClick={onConfirm}>{saving ? 'Guardando…' : 'Sí'}</button>
+    </div>
+  </dialog>;
+}
+
 export default function PatientAdmissionSheet({ patient, admission, latestReview, canEdit, canPrint, onSave, onMedical }: {
   patient: Context['patient']; appointment: Context['appointment']; admission: Context['admission']; latestReview: Context['latestReview'];
   canEdit: boolean; canPrint: boolean; onSave: (input: AdmissionSaveInput) => Promise<void>;
@@ -88,7 +120,8 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
   const permissions = usePermissions();
   const [form, setForm] = useState(() => initialForm(patient, admission));
   const [medical, setMedical] = useState(() => reviewForm(latestReview));
-  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [confirmation, setConfirmation] = useState<{ advance: boolean } | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -103,13 +136,13 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
   useEffect(() => {
     setForm(initialForm(patient, admission)); setMedical(reviewForm(latestReview));
   }, [patient, admission, latestReview]);
-  useEffect(() => { setError(''); setSaved(false); }, [patient.id]);
+  useEffect(() => { setError(''); setSaved(false); setEditing(false); setConfirmation(null); }, [patient.id]);
   useEffect(() => {
     let live = true;
     setOptionsError('');
     void api<{ doctors: { id: string; name: string }[] }>('/api/doctor/me/patients/admission-options')
       .then(value => { if (live) setDoctors(value.doctors ?? []); })
-      .catch(e => { if (live) setOptionsError(e instanceof Error ? e.message : 'No se pudo cargar el catálogo de odontólogos.'); });
+      .catch(e => { if (live) setOptionsError(admissionError(e, 'doctors')); });
     return () => { live = false; };
   }, [patient.id]);
   useEffect(() => {
@@ -154,26 +187,36 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
     medicalAlerts: form.medicalAlerts.map(x => x.trim()).filter(Boolean).join('\n') || null,
     referredBy: null, referralKind: form.referralKind === 'SELF' || form.referralKind === 'PROFESSIONAL' ? form.referralKind : null,
     referredByDoctorId: form.referralKind === 'PROFESSIONAL' ? form.referredByDoctorId || null : null,
-    consultationReason: form.consultationReason || null, recordIdentifier: form.recordIdentifier || null,
-    assignedDentistId: form.assignedDentistId || null, admissionDate: form.admissionDate || null,
-    historicalFirstConsultationDate: admission?.firstConsultationDateDerived || patient.firstConsultationDate ? admission?.historicalFirstConsultationDate ?? null : form.historicalFirstConsultationDate || null,
+    consultationReason: form.consultationReason || null,
+    assignedDentistId: form.assignedDentistId || null,
     expectedAdmissionUpdatedAt: admission?.updatedAt ?? null, medicalReview: unchanged ? null : persistedReview,
     status, draft: status === 'DRAFT',
     });
   };
 
+  useClinicalDraft('admission', editing, async () => { throw new Error('Guarda o cancela los cambios de esta sección antes de cambiar de tratamiento o finalizar la consulta.'); });
   async function save(status: 'DRAFT' | 'COMPLETE'): Promise<boolean> {
-    if (!canEdit || savingRef.current) return false;
+    if (!canEdit || !editing || savingRef.current) return false;
     if (status === 'COMPLETE' && (!form.firstName.trim() || !form.lastName.trim())) {
       setError('Nombre y apellidos son obligatorios para completar la admisión.'); return false;
     }
     savingRef.current = true; setSaving(true); setError(''); setSaved(false);
     try { await onSave(payload(status)); setSaved(true); return true; }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar la ficha. Tus cambios se conservan.'); return false; }
+    catch (e) { setError(admissionError(e, 'save')); return false; }
     finally { savingRef.current = false; setSaving(false); }
   }
-  function submitDraft(event: FormEvent) { event.preventDefault(); void save('DRAFT'); }
-  async function next() { if (await save(form.status)) onMedical(); }
+  function requestSave(advance = false) {
+    if (canEdit && editing && !savingRef.current) setConfirmation({ advance });
+  }
+  function submitChanges(event: FormEvent) { event.preventDefault(); requestSave(); }
+  async function confirmChanges() {
+    if (!confirmation) return;
+    const advance = confirmation.advance;
+    const success = await save(form.status);
+    setConfirmation(null);
+    if (success) { setEditing(false); if (advance) onMedical(); }
+  }
+  function next() { if (editing) requestSave(true); else if (canEdit) onMedical(); }
 
   async function uploadPhoto(file: File) {
     if (!permissions('users.update')) return;
@@ -212,7 +255,7 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
     setSaved(false); setMedical(current => ({ ...current, [kind]: current[kind].filter((_, i) => i !== index) }));
   }
   function medicalList(kind: MedicalList, title: string) {
-    return <fieldset className="admission-list-editor" id={`admission-${kind}`} tabIndex={-1} disabled={!canEdit || saving}>
+    return <fieldset className="admission-list-editor" id={`admission-${kind}`} tabIndex={-1} disabled={!canEdit || !editing || saving}>
       <legend>{title}</legend>
       {medical[kind].map((item, index) => item.isCurrentlyActive ? <div className="admission-list-item" key={index}>
         <label><span className="sr-only">{title} {index + 1}</span><input value={medicalName(item)} maxLength={200}
@@ -239,25 +282,24 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
   const savedAllergies = latestReview?.allergies.filter(x => x.isCurrentlyActive).map(x => x.name) ?? [];
   const savedMedications = latestReview?.medications.filter(x => x.isCurrentlyActive).map(x => x.medicationName) ?? [];
   const savedNotes = lines(latestReview?.notes);
-  const firstConsultationDerived = admission?.firstConsultationDateDerived || !!patient.firstConsultationDate;
-  const firstConsultationDate = firstConsultationDerived ? admission?.firstConsultationDate ?? patient.firstConsultationDate ?? '' : form.historicalFirstConsultationDate;
+  const recordIdentifier = admission?.recordIdentifier ?? '';
+  const firstConsultationDate = patient.firstConsultationDate
+    ?? (admission?.firstConsultationDateDerived ? admission.firstConsultationDate : null) ?? '';
   const alerts = [
-    { title: 'Alergias', value: savedAllergies.join(', ') || (latestReview?.noKnownAllergies ? 'Sin alergias conocidas' : 'No registrado'), id: 'admission-allergies' },
-    { title: 'Embarazo', value: yesNo(admission?.pregnancyStatus), id: 'admission-pregnancy' },
-    { title: 'Medicación actual', value: savedMedications.join(', ') || yesNo(admission?.currentMedication), id: 'admission-medications' },
-    { title: 'Riesgo quirúrgico', value: yesNo(admission?.surgicalRisk), id: 'admission-surgical-risk' },
-    { title: 'Notas importantes', value: savedNotes.length ? String(savedNotes.length) : 'No registrado', id: 'admission-important-notes' },
+    { title: 'Alergias', value: savedAllergies.join(', ') || (latestReview?.noKnownAllergies ? 'Sin alergias conocidas' : 'No registrado'), id: 'admission-allergies', tone: savedAllergies.length ? 'attention' : 'neutral' },
+    { title: 'Embarazo', value: yesNo(admission?.pregnancyStatus), id: 'admission-pregnancy', tone: admission?.pregnancyStatus === true ? 'caution' : 'neutral' },
+    { title: 'Medicación actual', value: savedMedications.join(', ') || yesNo(admission?.currentMedication), id: 'admission-medications', tone: savedMedications.length || admission?.currentMedication === true ? 'info' : 'neutral' },
+    { title: 'Riesgo quirúrgico', value: yesNo(admission?.surgicalRisk), id: 'admission-surgical-risk', tone: admission?.surgicalRisk === true ? 'attention' : 'neutral' },
+    { title: 'Notas importantes', value: savedNotes.length ? `${savedNotes.length} ${savedNotes.length === 1 ? 'nota registrada' : 'notas registradas'}` : 'No registrado', id: 'admission-important-notes', tone: savedNotes.length ? 'note' : 'neutral' },
   ];
 
   return <article className="patient-admission-sheet" aria-labelledby="clinical-admission-title">
     <header className="patient-admission-toolbar">
-      <form className="patient-admission-search" onSubmit={event => { event.preventDefault(); if (search.trim()) window.location.hash = `#/doctor/patients?q=${encodeURIComponent(search.trim())}`; }}>
-        <span className="patient-admission-search-icon"><SheetIcon kind="search" size={18} /></span>
-        <label><span className="sr-only">Buscar paciente por nombre, CI o expediente</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar paciente por nombre, CI o expediente…" maxLength={200} /></label>
-      </form>
       <div className="patient-admission-toolbar-actions" aria-label="Acciones de la ficha">
         <span className="patient-admission-form-label"><SheetIcon kind="form" size={17} />Formulario digital</span>
-        {canEdit && <button type="button" className="secondary" disabled={saving} onClick={() => void save('DRAFT')}><SheetIcon kind="save" />Guardar borrador</button>}
+        {canEdit && <button type="button" className="secondary" disabled={saving} onClick={() => {
+          if (editing) requestSave(); else { setEditing(true); setSaved(false); }
+        }}><SheetIcon kind="save" />{editing ? 'Guardar cambios' : 'Habilitar edición'}</button>}
         {canPrint && <button type="button" className="secondary" onClick={() => window.print()}><SheetIcon kind="print" />Imprimir</button>}
         <button type="button" className="primary-action" disabled={saving || !canEdit} onClick={() => void next()}>Siguiente <span aria-hidden="true">→</span></button>
       </div>
@@ -267,24 +309,25 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
     </header>
     {error && <p className="patient-admission-error" role="alert">{error}</p>}
     {saved && <p className="admission-save-status" role="status">Ficha guardada.</p>}
-    <form className="patient-admission-layout" onSubmit={submitDraft} noValidate>
+    <form className="patient-admission-layout" onSubmit={submitChanges} noValidate>
       <div className="patient-admission-top">
         <div className="patient-admission-left">
           <section className="patient-admission-card patient-admission-summary"><h3>Resumen del paciente</h3><div className="patient-admission-profile">
             <div className="patient-admission-avatar-wrap">{photoUrl ? <img className="patient-admission-avatar" src={photoUrl} alt={`Foto de ${fullName}`} /> : <span className="patient-admission-avatar" aria-hidden="true">{initials}</span>}
-              {permissions('users.update') && <label className="patient-admission-camera" title="Cambiar foto"><SheetIcon kind="camera" size={12} /><span className="sr-only">Cambiar foto</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={!canEdit || saving} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void uploadPhoto(file); }} /></label>}
+              {permissions('users.update') && <label className="patient-admission-camera" title="Cambiar foto"><SheetIcon kind="camera" size={12} /><span className="sr-only">Cambiar foto</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={!canEdit || !editing || saving} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void uploadPhoto(file); }} /></label>}
             </div>
             <div className="patient-admission-summary-main"><strong>{fullName}</strong><dl>
               <div><dt>Documento</dt><dd>{form.documentNumber ? `${form.documentType === 'PASSPORT' ? 'Pasaporte' : form.documentType === 'CI' ? 'CI' : 'Documento'} ${form.documentNumber}` : 'No registrado'}</dd></div>
               <div><dt>Edad</dt><dd>{age === null ? 'No registrado' : `${age} años`}</dd></div><div><dt>Sexo</dt><dd>{genderLabel}</dd></div>
             </dl><div className="patient-admission-contact-summary"><span><b>Celular</b>{display(form.phone)}</span><span><b>Email</b>{display(form.email)}</span></div></div>
-            <dl className="patient-admission-expediente"><div><dt>Expediente</dt><dd>{display(form.recordIdentifier)}</dd></div>
+            <dl className="patient-admission-expediente"><div><dt>Expediente</dt><dd>{recordIdentifier || 'Se generará al guardar'}</dd></div>
               <div><dt>Estado</dt><dd>{admission?.status === 'COMPLETE' ? 'Activo' : admission?.status === 'DRAFT' ? 'Borrador' : 'No registrado'}</dd></div>
               <div><dt>Odontólogo asignado</dt><dd>{display(doctors.find(x => x.id === form.assignedDentistId)?.name)}</dd></div>
-              <div><dt>Fecha de admisión</dt><dd>{display(form.admissionDate)}</dd></div></dl>
-          </div>{photoError && <p role="alert" className="patient-admission-error">{photoError}</p>}</section>
+              <div><dt>Primera consulta</dt><dd>{display(firstConsultationDate)}</dd></div></dl>
+          </div>{editing && permissions('users.update') && <p className="muted">La foto se guarda por separado al seleccionarla.</p>}
+          {photoError && <p role="alert" className="patient-admission-error">{photoError}</p>}</section>
 
-          <section className="patient-admission-card patient-admission-personal"><h3>Datos personales</h3><fieldset className="admission-editable-fields" disabled={!canEdit || saving}>
+          <section className="patient-admission-card patient-admission-personal"><h3>Datos personales</h3><fieldset className="admission-editable-fields" disabled={!canEdit || !editing || saving}>
             <div className="admission-personal-grid">
               <div className="admission-personal-row admission-personal-row--three">
                 <label>Nombres<input value={form.firstName} onChange={setText('firstName')} maxLength={100} autoComplete="given-name" /></label>
@@ -320,61 +363,61 @@ export default function PatientAdmissionSheet({ patient, admission, latestReview
             </div>
           </fieldset></section>
 
-          <section className="patient-admission-card"><h3>Expediente</h3><fieldset className="admission-editable-fields" disabled={!canEdit || saving}>
+          <section className="patient-admission-card"><h3>Expediente</h3><fieldset className="admission-editable-fields" disabled={!canEdit || !editing || saving}>
             {optionsError && <p role="alert">{optionsError}</p>}
             <div className="admission-personal-row admission-personal-row--three">
-              <label>Identificador del expediente<input value={form.recordIdentifier} onChange={setText('recordIdentifier')} maxLength={100} /></label>
+              <label>Identificador del expediente<input value={recordIdentifier} readOnly placeholder="Se generará al guardar" /></label>
               <label>Estado del expediente<select value={form.status} onChange={setText('status')}><option value="DRAFT">Borrador</option><option value="COMPLETE">Activo</option></select></label>
               <label>Odontólogo asignado<select value={form.assignedDentistId} onChange={setText('assignedDentistId')} disabled={!!optionsError}><option value="">No registrado</option>{doctors.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
             </div>
             <div className="admission-personal-row admission-personal-row--three">
-              <label>Fecha de admisión<input type="date" value={form.admissionDate} onChange={setText('admissionDate')} /></label>
-              <label>Primera consulta<input type="date" value={firstConsultationDate} readOnly={firstConsultationDerived} onChange={setText('historicalFirstConsultationDate')} /></label>
+              <label>Primera consulta<input type="date" value={firstConsultationDate} readOnly /></label>
             </div>
-            <p className="muted">{firstConsultationDerived ? 'Primera consulta registrada en una cita completada.' : 'Sin consulta previa registrada: puede indicar una fecha histórica.'}</p>
+            <p className="muted">{firstConsultationDate ? 'Fecha automática de la primera consulta registrada.' : 'Sin consultas registradas. La fecha aparecerá automáticamente después de la primera consulta.'}</p>
           </fieldset></section>
         </div>
 
-        <aside className="patient-admission-alerts"><h3>Alertas rápidas</h3><div className="patient-admission-alert-list">
-          {alerts.map(({ title, value, id }) => <button type="button" key={id} aria-controls={id} aria-expanded={activeEditor === id} onClick={() => openEditor(id)}>
-            <SheetIcon className="admission-alert-icon" kind={title === 'Alergias' ? 'allergy' : title === 'Embarazo' ? 'pregnancy' : title === 'Medicación actual' ? 'medication' : title === 'Riesgo quirúrgico' ? 'risk' : 'note'} />
-            <strong>{title}</strong><span className={value === 'No registrado' ? 'admission-status admission-status--empty' : 'admission-status'}>{value}</span><b aria-hidden="true">›</b>
+        <aside className="patient-admission-alerts" aria-labelledby="admission-alerts-title"><header className="admission-alerts-heading"><SheetIcon kind="allergy" size={22}/><div><h3 id="admission-alerts-title">Alertas rápidas</h3><p>Información clínica esencial</p></div></header><div className="patient-admission-alert-list">
+          {alerts.map(({ title, value, id, tone }) => <button type="button" key={id} className={`admission-alert-card admission-alert-card--${tone}`} aria-controls={id} aria-expanded={activeEditor === id} onClick={() => openEditor(id)}>
+            <span className="admission-alert-symbol" aria-hidden="true"><SheetIcon className="admission-alert-icon" kind={title === 'Alergias' ? 'allergy' : title === 'Embarazo' ? 'pregnancy' : title === 'Medicación actual' ? 'medication' : title === 'Riesgo quirúrgico' ? 'risk' : 'note'} /></span>
+            <span className="admission-alert-copy"><strong>{title}</strong><span className={value === 'No registrado' ? 'admission-status admission-status--empty' : 'admission-status'}>{value}</span></span><b className="admission-alert-chevron" aria-hidden="true">›</b>
           </button>)}
         </div></aside>
       </div>
 
       <div className="patient-admission-bottom">
-        <section className="patient-admission-card"><h3>Contacto de emergencia</h3><fieldset className="admission-editable-fields admission-two-fields" disabled={!canEdit || saving}>
+        <section className="patient-admission-card"><h3>Contacto de emergencia</h3><fieldset className="admission-editable-fields admission-two-fields" disabled={!canEdit || !editing || saving}>
           <label>Nombre del contacto<input value={form.emergencyContactName} onChange={setText('emergencyContactName')} maxLength={200} /></label>
           <label>Teléfono del contacto<input value={form.emergencyContactPhone} onChange={setText('emergencyContactPhone')} maxLength={30} type="tel" /></label>
         </fieldset></section>
-        <section className="patient-admission-card"><h3>Antecedentes familiares</h3><label className="admission-editable-fields"><span className="sr-only">Antecedentes familiares</span><textarea className="admission-family-textarea" value={form.familyHistory} onChange={setText('familyHistory')} disabled={!canEdit || saving} maxLength={8000} placeholder="Registre enfermedades relevantes en la familia." /></label></section>
+        <section className="patient-admission-card"><h3>Antecedentes familiares</h3><label className="admission-editable-fields"><span className="sr-only">Antecedentes familiares</span><textarea className="admission-family-textarea" value={form.familyHistory} onChange={setText('familyHistory')} disabled={!canEdit || !editing || saving} maxLength={8000} placeholder="Registre enfermedades relevantes en la familia." /></label></section>
         <section className="patient-admission-card"><h3>Antecedentes personales patológicos</h3><div className="admission-boolean-list">
-          <BooleanRow label="¿Ha tenido intervenciones quirúrgicas previas?" value={form.previousSurgery} onChange={setBool('previousSurgery')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Toma tratamiento médico actualmente?" value={form.currentMedicalTreatment} onChange={setBool('currentMedicalTreatment')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Toma medicamentos actualmente?" value={form.currentMedication} onChange={setBool('currentMedication')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Ha tenido reacción inusual a la anestesia?" value={form.unusualAnesthesiaReaction} onChange={setBool('unusualAnesthesiaReaction')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Presenta hemorragias tras heridas o exodoncias?" value={form.postInjuryBleeding} onChange={setBool('postInjuryBleeding')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Tiene alergia a medicamentos?" value={form.drugAllergy} onChange={setBool('drugAllergy')} disabled={!canEdit || saving} />
-          <BooleanRow label="¿Tiene desmayos frecuentes?" value={form.frequentFainting} onChange={setBool('frequentFainting')} disabled={!canEdit || saving} />
+          <BooleanRow label="¿Ha tenido intervenciones quirúrgicas previas?" value={form.previousSurgery} onChange={setBool('previousSurgery')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Toma tratamiento médico actualmente?" value={form.currentMedicalTreatment} onChange={setBool('currentMedicalTreatment')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Toma medicamentos actualmente?" value={form.currentMedication} onChange={setBool('currentMedication')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Ha tenido reacción inusual a la anestesia?" value={form.unusualAnesthesiaReaction} onChange={setBool('unusualAnesthesiaReaction')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Presenta hemorragias tras heridas o exodoncias?" value={form.postInjuryBleeding} onChange={setBool('postInjuryBleeding')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Tiene alergia a medicamentos?" value={form.drugAllergy} onChange={setBool('drugAllergy')} disabled={!canEdit || !editing || saving} />
+          <BooleanRow label="¿Tiene desmayos frecuentes?" value={form.frequentFainting} onChange={setBool('frequentFainting')} disabled={!canEdit || !editing || saving} />
         </div></section>
         <section className="patient-admission-card admission-complementary"><h3>Datos complementarios</h3><div className="admission-complementary-grid admission-persistence-editors">
           {medicalList('allergies', 'Alergias activas')}{medicalList('conditions', 'Enfermedades activas')}{medicalList('medications', 'Medicamentos activos')}
-          <fieldset className="admission-list-editor" disabled={!canEdit || saving}><legend>Alertas médicas</legend>
+          <fieldset className="admission-list-editor" disabled={!canEdit || !editing || saving}><legend>Alertas médicas</legend>
             {form.medicalAlerts.map((value, index) => <div className="admission-list-item" key={index}><label><span className="sr-only">Alerta médica {index + 1}</span><input value={value} maxLength={1000} onChange={event => { const value = event.target.value; setSaved(false); setForm(current => ({ ...current, medicalAlerts: current.medicalAlerts.map((x, i) => i === index ? value : x) })); }} /></label>
               <button type="button" className="secondary" aria-label={`Quitar alerta médica ${index + 1}`} onClick={() => { setSaved(false); setForm(current => ({ ...current, medicalAlerts: current.medicalAlerts.filter((_, i) => i !== index) })); }}>Quitar</button></div>)}
             {!form.medicalAlerts.length && <p className="muted">No registrado</p>}
             <button type="button" className="secondary" onClick={() => { setSaved(false); setForm(current => ({ ...current, medicalAlerts: [...current.medicalAlerts, ''] })); }}>Agregar alerta médica</button>
           </fieldset>
-          <div className="admission-quick-editor" id="admission-pregnancy" tabIndex={-1}><BooleanRow label="Embarazo" value={form.pregnancyStatus} onChange={setBool('pregnancyStatus')} disabled={!canEdit || saving} /></div>
-          <div className="admission-quick-editor" id="admission-surgical-risk" tabIndex={-1}><BooleanRow label="Riesgo quirúrgico" value={form.surgicalRisk} onChange={setBool('surgicalRisk')} disabled={!canEdit || saving} /></div>
-          <label className="admission-important-notes" id="admission-important-notes" tabIndex={-1}>Notas importantes<textarea value={medical.notes ?? ''} maxLength={8000} disabled={!canEdit || saving} onChange={event => { const notes = event.target.value; setSaved(false); setMedical(current => ({ ...current, notes })); }} /></label>
-          <label>Referido por<select value={form.referralKind} onChange={setText('referralKind')} disabled={!canEdit || saving}><option value="">No registrado</option><option value="SELF">Por cuenta propia</option><option value="PROFESSIONAL">Profesional</option></select></label>
-          {form.referralKind === 'PROFESSIONAL' && <label>Profesional que refiere<select value={form.referredByDoctorId} onChange={setText('referredByDoctorId')} disabled={!canEdit || saving || !!optionsError}><option value="">Seleccionar profesional</option>{doctors.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+          <div className="admission-quick-editor" id="admission-pregnancy" tabIndex={-1}><BooleanRow label="Embarazo" value={form.pregnancyStatus} onChange={setBool('pregnancyStatus')} disabled={!canEdit || !editing || saving} /></div>
+          <div className="admission-quick-editor" id="admission-surgical-risk" tabIndex={-1}><BooleanRow label="Riesgo quirúrgico" value={form.surgicalRisk} onChange={setBool('surgicalRisk')} disabled={!canEdit || !editing || saving} /></div>
+          <label className="admission-important-notes" id="admission-important-notes" tabIndex={-1}>Notas importantes<textarea value={medical.notes ?? ''} maxLength={8000} disabled={!canEdit || !editing || saving} onChange={event => { const notes = event.target.value; setSaved(false); setMedical(current => ({ ...current, notes })); }} /></label>
+          <label>Referido por<select value={form.referralKind} onChange={setText('referralKind')} disabled={!canEdit || !editing || saving}><option value="">No registrado</option><option value="SELF">Por cuenta propia</option><option value="PROFESSIONAL">Profesional</option></select></label>
+          {form.referralKind === 'PROFESSIONAL' && <label>Profesional que refiere<select value={form.referredByDoctorId} onChange={setText('referredByDoctorId')} disabled={!canEdit || !editing || saving || !!optionsError}><option value="">Seleccionar profesional</option>{doctors.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
           {!form.referralKind && admission?.referredBy && <p className="muted">Referencia histórica: {admission.referredBy}</p>}
-          <label className="admission-consultation">Motivo de consulta<textarea value={form.consultationReason} onChange={setText('consultationReason')} disabled={!canEdit || saving} maxLength={8000} /></label>
+          <label className="admission-consultation">Motivo de consulta<textarea value={form.consultationReason} onChange={setText('consultationReason')} disabled={!canEdit || !editing || saving} maxLength={8000} /></label>
         </div></section>
       </div>
     </form>
+    {confirmation && <ConfirmAdmissionChanges saving={saving} onCancel={() => setConfirmation(null)} onConfirm={() => void confirmChanges()} />}
   </article>;
 }

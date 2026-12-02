@@ -22,6 +22,8 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("PatientRecordNumberSequence");
+
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.Appointments.Appointment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -809,7 +811,7 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AppointmentId")
+                    b.Property<Guid?>("AppointmentId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -821,7 +823,10 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.Property<DateTime?>("EndedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("MedicalHistoryReviewId")
+                    b.Property<Guid?>("MedicalHistoryReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PatientConsultationId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("PatientProfileId")
@@ -854,9 +859,14 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
 
                     b.HasIndex("TreatmentEpisodeId");
 
+                    b.HasIndex("PatientConsultationId", "TreatmentEpisodeId")
+                        .IsUnique();
+
                     b.ToTable("ClinicalEncounters", null, t =>
                         {
                             t.HasCheckConstraint("CK_ClinicalEncounters_Domain", "\"Status\" IN ('OPEN','COMPLETED') AND (\"EndedAt\" IS NULL OR \"EndedAt\">=\"StartedAt\")");
+
+                            t.HasCheckConstraint("CK_ClinicalEncounters_Source", "(\"AppointmentId\" IS NOT NULL AND \"PatientConsultationId\" IS NULL) OR (\"AppointmentId\" IS NULL AND \"PatientConsultationId\" IS NOT NULL)");
                         });
                 });
 
@@ -906,6 +916,883 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.ToTable("FinancialCorrections", null, t =>
                         {
                             t.HasCheckConstraint("CK_FinancialCorrections_Amounts", "\"PreviousAmount\" >= 0 AND \"CorrectedAmount\" >= 0 AND length(btrim(\"Reason\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryFollowUp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ImplantSurgeryVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Procedure")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("ResponsibleDoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResponsibleName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResponsibleDoctorId");
+
+                    b.HasIndex("ImplantSurgeryVersionId", "DisplayOrder")
+                        .IsUnique();
+
+                    b.ToTable("ImplantSurgeryFollowUps", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImplantSurgeryFollowUps_Domain", "length(btrim(\"Procedure\")) > 0 AND length(btrim(\"ResponsibleName\")) > 0 AND \"DisplayOrder\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PatientProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientProfileId")
+                        .IsUnique();
+
+                    b.ToTable("ImplantSurgeryPlans", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgerySignature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("ImplantSurgeryVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("SignedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImplantSurgeryVersionId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("ImplantSurgerySignatures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImplantSurgerySignatures_Role", "\"Role\" IN ('PATIENT','PROFESSIONAL','APPROVER') AND length(btrim(\"SignedName\")) > 0 AND (\"Image\" IS NULL OR octet_length(\"Image\") <= 131072)");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryTeamMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ImplantSurgeryVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("ImplantSurgeryVersionId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("ImplantSurgeryTeamMembers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImplantSurgeryTeamMembers_Role", "\"Role\" IN ('LEAD_SURGEON','SECOND_SURGEON','ASSISTANT','CIRCULATING','APPROVER') AND length(btrim(\"Name\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("AdditionalProceduresAccepted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("AuthorizationDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("ClinicalEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("ConsentAccepted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("ConsentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ConsentTextVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ConsultationReason")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<Guid>("ImplantSurgeryPlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProstheticPlan")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<bool?>("RecordsUseAccepted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("SurgeryDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SurgeryDescription")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<string>("SurgeryType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SurgicalPlan")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalEncounterId");
+
+                    b.HasIndex("PreviousVersionId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("ImplantSurgeryPlanId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("ImplantSurgeryVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImplantSurgeryVersions_Revision", "\"Revision\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalArch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Arch")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<decimal?>("AvailableSpaceMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Diagnosis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("OrthodonticDentalVersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrthodonticDentalVersionId", "Arch")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticDentalArches", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticDentalArches_Arch", "\"Arch\" IN ('UPPER','LOWER')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalArches_Diagnosis", "\"Diagnosis\" IS NULL OR \"Diagnosis\" IN ('NONE','MILD_CROWDING','MODERATE_CROWDING','SEVERE_CROWDING','SPACING')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalArches_Space", "\"AvailableSpaceMm\" IS NULL OR \"AvailableSpaceMm\" BETWEEN 0 AND 200");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalRadiograph", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("OrthodonticDentalVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RadiographId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RadiographId");
+
+                    b.HasIndex("OrthodonticDentalVersionId", "RadiographId")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticDentalRadiographs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticDentalRadiographs_Kind", "\"Kind\" IN ('PANORAMIC','PERIAPICAL')");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalReferral", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OrthodonticDentalVersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code");
+
+                    b.HasIndex("OrthodonticDentalVersionId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticDentalReferrals", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AngleClass")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("AngleDivision")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ArchHeight")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ArchWidth")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("BoltonAnteriorDiagnosis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("BoltonTotalDiagnosis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("ClinicalEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("CrossbiteLeft")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("CrossbiteRight")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CrossbiteType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("DentalAlignment")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("IntercanineDistanceMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("IntermolarDistanceMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("LowerArchShape")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("OrthodonticPlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("OverbiteMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("OverjetMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<bool?>("PosteriorCrossbite")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RadiographicFindings")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SpeeCurve")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UpperArchShape")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalEncounterId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("OrthodonticPlanId", "PreviousVersionId");
+
+                    b.HasIndex("OrthodonticPlanId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticDentalVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_AngleClass", "\"AngleClass\" IS NULL OR \"AngleClass\" IN ('CLASS_I','CLASS_II','CLASS_III')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_AngleDivision", "\"AngleDivision\" IS NULL OR \"AngleDivision\" IN ('DIV_1','DIV_2')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_ArchHeight", "\"ArchHeight\" IS NULL OR \"ArchHeight\" IN ('CONTRACTED','NORMAL')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_ArchWidth", "\"ArchWidth\" IS NULL OR \"ArchWidth\" IN ('ANCHOR_FLAT','NORMAL')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_BoltonAnteriorDiagnosis", "\"BoltonAnteriorDiagnosis\" IS NULL OR \"BoltonAnteriorDiagnosis\" IN ('NORMAL','UPPER_EXCESS','LOWER_EXCESS')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_BoltonTotalDiagnosis", "\"BoltonTotalDiagnosis\" IS NULL OR \"BoltonTotalDiagnosis\" IN ('NORMAL','UPPER_EXCESS','LOWER_EXCESS')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_Crossbite", "\"PosteriorCrossbite\" IS TRUE OR (\"CrossbiteType\" IS NULL AND \"CrossbiteLeft\" IS NULL AND \"CrossbiteRight\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_CrossbiteType", "\"CrossbiteType\" IS NULL OR \"CrossbiteType\" IN ('UNILATERAL','BILATERAL')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_DentalAlignment", "\"DentalAlignment\" IS NULL OR \"DentalAlignment\" IN ('ADEQUATE','MILD_CROWDING','MODERATE_CROWDING','SEVERE_CROWDING')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_Division", "\"AngleDivision\" IS NULL OR (\"AngleClass\" IS NOT NULL AND \"AngleClass\" = 'CLASS_II')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_LowerArchShape", "\"LowerArchShape\" IS NULL OR \"LowerArchShape\" IN ('OVOID','SQUARE','TRIANGULAR')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_Measures", "(\"OverbiteMm\" IS NULL OR \"OverbiteMm\" BETWEEN -30 AND 30) AND (\"OverjetMm\" IS NULL OR \"OverjetMm\" BETWEEN -30 AND 30) AND (\"IntermolarDistanceMm\" IS NULL OR \"IntermolarDistanceMm\" BETWEEN 0 AND 150) AND (\"IntercanineDistanceMm\" IS NULL OR \"IntercanineDistanceMm\" BETWEEN 0 AND 150)");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_Revision", "\"Revision\" > 0");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_SpeeCurve", "\"SpeeCurve\" IS NULL OR \"SpeeCurve\" IN ('FLAT','MODERATE','ACCENTUATED')");
+
+                            t.HasCheckConstraint("CK_OrthodonticDentalVersions_UpperArchShape", "\"UpperArchShape\" IS NULL OR \"UpperArchShape\" IN ('OVOID','SQUARE','TRIANGULAR')");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalWidth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DentalToothId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("OrthodonticDentalVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("WidthMm")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DentalToothId");
+
+                    b.HasIndex("OrthodonticDentalVersionId", "DentalToothId")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticDentalWidths", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticDentalWidths_Width", "\"WidthMm\" > 0 AND \"WidthMm\" <= 30");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticMedicalAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("Answer")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("OrthodonticVersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code");
+
+                    b.HasIndex("OrthodonticVersionId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticMedicalAnswers", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticMedicalCondition", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("OrthodonticMedicalConditions", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "DIPHTHERIA",
+                            Name = "Difteria"
+                        },
+                        new
+                        {
+                            Code = "TUBERCULOSIS",
+                            Name = "Tuberculosis"
+                        },
+                        new
+                        {
+                            Code = "TETANUS",
+                            Name = "Tétanos"
+                        },
+                        new
+                        {
+                            Code = "MEASLES",
+                            Name = "Sarampión"
+                        },
+                        new
+                        {
+                            Code = "CHICKENPOX",
+                            Name = "Varicela"
+                        },
+                        new
+                        {
+                            Code = "HEPATITIS",
+                            Name = "Hepatitis"
+                        },
+                        new
+                        {
+                            Code = "SCARLET_FEVER",
+                            Name = "Escarlatina"
+                        },
+                        new
+                        {
+                            Code = "DIABETES",
+                            Name = "Diabetes"
+                        },
+                        new
+                        {
+                            Code = "RHEUMATIC_FEVER",
+                            Name = "Fiebre reumática"
+                        },
+                        new
+                        {
+                            Code = "MUMPS",
+                            Name = "Parotiditis (paperas)"
+                        },
+                        new
+                        {
+                            Code = "ALLERGIES",
+                            Name = "Alergias"
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PatientProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientProfileId")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticPlans", (string)null);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticReferralSpecialty", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("OrthodonticReferralSpecialties", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "PERIODONTICS",
+                            Name = "Periodoncia"
+                        },
+                        new
+                        {
+                            Code = "ENDODONTICS",
+                            Name = "Endodoncia"
+                        },
+                        new
+                        {
+                            Code = "OPERATIVE",
+                            Name = "Operatoria"
+                        },
+                        new
+                        {
+                            Code = "PROSTHODONTICS",
+                            Name = "Prótesis"
+                        },
+                        new
+                        {
+                            Code = "ENT",
+                            Name = "Otorrinolaringología"
+                        },
+                        new
+                        {
+                            Code = "SPEECH_THERAPY",
+                            Name = "Foniatría / Terapia de lenguaje"
+                        },
+                        new
+                        {
+                            Code = "SURGERY",
+                            Name = "Cirugía"
+                        },
+                        new
+                        {
+                            Code = "OTHER",
+                            Name = "Otras"
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticRelative", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("HeightM")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrthodonticVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrthodonticVersionId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticRelatives", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticRelatives_Domain", "\"Role\" IN ('FATHER','MOTHER') AND (\"HeightM\" IS NULL OR \"HeightM\" BETWEEN 0.3 AND 2.5)");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("AsymmetryCorrespondence")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("BrothersCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CephalicProportion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("ClinicalEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FacialConvexity")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("FacialDivergence")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("FacialResemblance")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("FacialSymmetry")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<bool?>("FamilyOrthodonticTreatment")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("HeightM")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("LipPosture")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("LowerDentalMidline")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<decimal?>("LowerThirdPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("MandibularDeviation")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<decimal?>("MandibularDeviationMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid?>("MedicalHistoryReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MedicalTreatmentDetails")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<int?>("MenarcheAge")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("MiddleThirdPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("MouthOpeningMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("NoseType")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("OrthodonticPlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OrthodonticReason")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<string>("PerioralMuscleTone")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool?>("RcOcDiscrepancy")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("RcOcMagnitudeMm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SistersCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UpperDentalMidline")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<decimal?>("UpperThirdPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("VoiceChangeDetails")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool?>("VoiceChanged")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalEncounterId");
+
+                    b.HasIndex("MedicalHistoryReviewId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("OrthodonticPlanId", "PreviousVersionId");
+
+                    b.HasIndex("OrthodonticPlanId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("OrthodonticVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrthodonticVersions_CephalicProportion", "\"CephalicProportion\" IS NULL OR \"CephalicProportion\" IN ('MESOCEPHALIC','BRACHYCEPHALIC','DOLICHOCEPHALIC')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_Dates", "\"StartDate\" IS NULL OR \"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_FacialConvexity", "\"FacialConvexity\" IS NULL OR \"FacialConvexity\" IN ('ORTHOGNATHIC','CONCAVE','CONVEX')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_FacialDivergence", "\"FacialDivergence\" IS NULL OR \"FacialDivergence\" IN ('STRAIGHT','ANTERIOR','POSTERIOR')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_FacialResemblance", "\"FacialResemblance\" IS NULL OR \"FacialResemblance\" IN ('FATHER','MOTHER','OTHER')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_FacialSymmetry", "\"FacialSymmetry\" IS NULL OR \"FacialSymmetry\" IN ('SYMMETRIC','ASYMMETRIC')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_LipPosture", "\"LipPosture\" IS NULL OR \"LipPosture\" IN ('COMPETENT','INCOMPETENT','NORMAL','LOWER_PROTRUSIVE','LOWER_EVERTED','UPPER_EVERTED','SHORT_UPPER','TONGUE_INTERPOSITION','BIPROTRUSIVE')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_LowerDentalMidline", "\"LowerDentalMidline\" IS NULL OR \"LowerDentalMidline\" IN ('COINCIDES','RIGHT','LEFT')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_MandibularDeviation", "\"MandibularDeviation\" IS NULL OR \"MandibularDeviation\" IN ('NONE','RIGHT','LEFT')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_Measures", "(\"HeightM\" IS NULL OR \"HeightM\" BETWEEN 0.3 AND 2.5) AND (\"WeightKg\" IS NULL OR \"WeightKg\" BETWEEN 1 AND 400) AND (\"BrothersCount\" IS NULL OR \"BrothersCount\" BETWEEN 0 AND 50) AND (\"SistersCount\" IS NULL OR \"SistersCount\" BETWEEN 0 AND 50) AND (\"MenarcheAge\" IS NULL OR \"MenarcheAge\" BETWEEN 1 AND 30) AND (\"UpperThirdPercent\" IS NULL OR \"UpperThirdPercent\" BETWEEN 0 AND 100) AND (\"MiddleThirdPercent\" IS NULL OR \"MiddleThirdPercent\" BETWEEN 0 AND 100) AND (\"LowerThirdPercent\" IS NULL OR \"LowerThirdPercent\" BETWEEN 0 AND 100) AND (\"MouthOpeningMm\" IS NULL OR \"MouthOpeningMm\" BETWEEN 0 AND 100) AND (\"MandibularDeviationMm\" IS NULL OR \"MandibularDeviationMm\" BETWEEN 0 AND 30) AND (\"RcOcMagnitudeMm\" IS NULL OR \"RcOcMagnitudeMm\" BETWEEN 0 AND 30)");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_NoseType", "\"NoseType\" IS NULL OR \"NoseType\" IN ('PROMINENT','SMALL','LARGE','POST_SURGERY')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_PerioralMuscleTone", "\"PerioralMuscleTone\" IS NULL OR \"PerioralMuscleTone\" IN ('NORMAL','HYPOTONIC','HYPERTONIC')");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_Revision", "\"Revision\" > 0");
+
+                            t.HasCheckConstraint("CK_OrthodonticVersions_UpperDentalMidline", "\"UpperDentalMidline\" IS NULL OR \"UpperDentalMidline\" IN ('COINCIDES','RIGHT','LEFT')");
                         });
                 });
 
@@ -979,6 +1866,111 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_PatientConditionEntries_Domain", "length(btrim(\"ConditionName\"))>0");
                         });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientConsultation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActiveEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CenterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ClinicalAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ConsultationType")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("DoctorProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PatientProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("SpecialtyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveEncounterId");
+
+                    b.HasIndex("CenterId");
+
+                    b.HasIndex("SpecialtyId");
+
+                    b.HasIndex("DoctorProfileId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("DoctorProfileId", "PatientProfileId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'OPEN'");
+
+                    b.HasIndex("PatientProfileId", "ClinicalAt");
+
+                    b.ToTable("PatientConsultations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PatientConsultations_State", "length(btrim(\"Reason\")) > 0 AND \"Revision\" >= 0 AND ((\"Status\" = 'OPEN' AND \"EndedAt\" IS NULL) OR (\"Status\" = 'COMPLETED' AND \"EndedAt\" >= \"StartedAt\"))");
+
+                            t.HasCheckConstraint("CK_PatientConsultations_Type", "\"ConsultationType\" IN ('INITIAL','CONTROL','URGENCY','PROCEDURE')");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientConsultationProfileChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClinicalEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("ClinicalEncounterId", "RecordedAt");
+
+                    b.ToTable("PatientConsultationProfileChanges", (string)null);
                 });
 
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", b =>
@@ -1062,6 +2054,102 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.ToTable("PatientMedicationEntries", null, t =>
                         {
                             t.HasCheckConstraint("CK_PatientMedicationEntries_Domain", "length(btrim(\"MedicationName\"))>0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentBillingVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClinicalEncounterId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<string>("Diagnosis")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool?>("Extractions")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("PlanDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("SignatureImage")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("SignatureName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TreatmentPlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalEncounterId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("TreatmentPlanId", "PreviousVersionId");
+
+                    b.HasIndex("TreatmentPlanId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("PatientTreatmentBillingVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PatientTreatmentBillingVersions_Revision", "\"Revision\" > 0");
+
+                            t.HasCheckConstraint("CK_PatientTreatmentBillingVersions_Signature", "\"SignatureImage\" IS NULL OR (octet_length(\"SignatureImage\") <= 131072 AND \"SignatureName\" IS NOT NULL AND length(btrim(\"SignatureName\")) > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentInstallment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PatientTreatmentBillingVersionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientTreatmentBillingVersionId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("PatientTreatmentInstallments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PatientTreatmentInstallments_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_PatientTreatmentInstallments_Number", "\"Number\" BETWEEN 1 AND 240");
                         });
                 });
 
@@ -1360,6 +2448,10 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
                     b.Property<Guid>("PatientProfileId")
                         .HasColumnType("uuid");
 
@@ -1496,6 +2588,36 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.ToTable("TreatmentPayments", null, t =>
                         {
                             t.HasCheckConstraint("CK_TreatmentPayments_Domain", "\"Amount\">0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.TreatmentPaymentSignature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("SignatureImage")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("SignatureName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TreatmentPaymentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TreatmentPaymentId")
+                        .IsUnique();
+
+                    b.ToTable("TreatmentPaymentSignatures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TreatmentPaymentSignatures_Image", "\"SignatureImage\" IS NULL OR (octet_length(\"SignatureImage\") <= 131072 AND \"SignatureName\" IS NOT NULL AND length(btrim(\"SignatureName\")) > 0)");
                         });
                 });
 
@@ -2338,6 +3460,10 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ClinicalStatus")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2347,12 +3473,20 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.Property<int>("FindingTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Material")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Observation")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
                     b.Property<Guid>("OdontogramExamId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("TreatmentStage")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -3102,6 +4236,123 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_PeriodontalMobility_Range", "\"MobilityGrade\" IS NULL OR \"MobilityGrade\" BETWEEN 0 AND 3");
                         });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<int>("DentalToothId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ExamRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExamStatus")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<Guid>("OdontogramExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecordedByDoctorProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByDoctorProfileId");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("DentalToothId", "RecordedAt");
+
+                    b.HasIndex("OdontogramExamId", "DentalToothId", "ExamRevision")
+                        .IsUnique();
+
+                    b.ToTable("OdontogramToothChanges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OdontogramToothChanges_Action", "\"Action\" IN ('CHANGED','REMOVED','NO_CHANGE')");
+
+                            t.HasCheckConstraint("CK_OdontogramToothChanges_Revision", "\"ExamRevision\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeFinding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ClinicalStatus")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FindingTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Material")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Observation")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<Guid>("ToothChangeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TreatmentStage")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FindingTypeId");
+
+                    b.HasIndex("ToothChangeId", "State", "DisplayOrder")
+                        .IsUnique();
+
+                    b.ToTable("OdontogramToothChangeFindings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ToothChangeFindings_State", "\"State\" IN ('BEFORE','AFTER')");
+                        });
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeSurface", b =>
+                {
+                    b.Property<Guid>("ToothChangeFindingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DentalSurfaceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ToothChangeFindingId", "DentalSurfaceId");
+
+                    b.HasIndex("DentalSurfaceId");
+
+                    b.ToTable("OdontogramToothChangeSurfaces", (string)null);
                 });
 
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.Identity.AuditLog", b =>
@@ -4058,8 +5309,11 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("RecordIdentifier")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValueSql("'HC-' || nextval('\"PatientRecordNumberSequence\"')::text");
 
                     b.Property<string>("ReferralKind")
                         .HasMaxLength(12)
@@ -4097,8 +5351,7 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("RecordIdentifier")
-                        .IsUnique()
-                        .HasFilter("\"RecordIdentifier\" IS NOT NULL");
+                        .IsUnique();
 
                     b.HasIndex("ReferredByDoctorId");
 
@@ -4107,6 +5360,8 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.ToTable("PatientAdmissions", null, t =>
                         {
                             t.HasCheckConstraint("CK_PatientAdmissions_Completed", "(\"Status\" = 'COMPLETE' AND \"CompletedAt\" IS NOT NULL) OR (\"Status\" = 'DRAFT' AND \"CompletedAt\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_PatientAdmissions_RecordIdentifier", "length(btrim(\"RecordIdentifier\")) > 0");
 
                             t.HasCheckConstraint("CK_PatientAdmissions_Status", "\"Status\" IN ('DRAFT','COMPLETE') AND \"Draft\" = (\"Status\" = 'DRAFT')");
                         });
@@ -4377,8 +5632,7 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.Appointments.Appointment", null)
                         .WithMany()
                         .HasForeignKey("AppointmentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile", null)
                         .WithMany()
@@ -4389,8 +5643,12 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", null)
                         .WithMany()
                         .HasForeignKey("MedicalHistoryReviewId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientConsultation", null)
+                        .WithMany()
+                        .HasForeignKey("PatientConsultationId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ClinicaRamirez.Api.Domain.Patients.PatientProfile", null)
                         .WithMany()
@@ -4426,6 +5684,221 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryFollowUp", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", null)
+                        .WithMany("FollowUps")
+                        .HasForeignKey("ImplantSurgeryVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryPlan", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.Patients.PatientProfile", null)
+                        .WithMany()
+                        .HasForeignKey("PatientProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgerySignature", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", null)
+                        .WithMany("Signatures")
+                        .HasForeignKey("ImplantSurgeryVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryTeamMember", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", null)
+                        .WithMany("Team")
+                        .HasForeignKey("ImplantSurgeryVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicalEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryPlan", null)
+                        .WithMany()
+                        .HasForeignKey("ImplantSurgeryPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalArch", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", null)
+                        .WithMany("Arches")
+                        .HasForeignKey("OrthodonticDentalVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalRadiograph", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", null)
+                        .WithMany("Radiographs")
+                        .HasForeignKey("OrthodonticDentalVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.RadiographStudy", null)
+                        .WithMany()
+                        .HasForeignKey("RadiographId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalReferral", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticReferralSpecialty", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", null)
+                        .WithMany("Referrals")
+                        .HasForeignKey("OrthodonticDentalVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicalEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticPlan", null)
+                        .WithMany()
+                        .HasForeignKey("OrthodonticPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", null)
+                        .WithMany()
+                        .HasForeignKey("OrthodonticPlanId", "PreviousVersionId")
+                        .HasPrincipalKey("OrthodonticPlanId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalWidth", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.DentalTooth", null)
+                        .WithMany()
+                        .HasForeignKey("DentalToothId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", null)
+                        .WithMany("ToothWidths")
+                        .HasForeignKey("OrthodonticDentalVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticMedicalAnswer", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticMedicalCondition", null)
+                        .WithMany()
+                        .HasForeignKey("Code")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", null)
+                        .WithMany("MedicalHistory")
+                        .HasForeignKey("OrthodonticVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticPlan", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.Patients.PatientProfile", null)
+                        .WithMany()
+                        .HasForeignKey("PatientProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticRelative", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", null)
+                        .WithMany("Relatives")
+                        .HasForeignKey("OrthodonticVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicalEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", null)
+                        .WithMany()
+                        .HasForeignKey("MedicalHistoryReviewId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticPlan", null)
+                        .WithMany()
+                        .HasForeignKey("OrthodonticPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", null)
+                        .WithMany()
+                        .HasForeignKey("OrthodonticPlanId", "PreviousVersionId")
+                        .HasPrincipalKey("OrthodonticPlanId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientAllergyEntry", b =>
                 {
                     b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", null)
@@ -4440,6 +5913,52 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", null)
                         .WithMany()
                         .HasForeignKey("MedicalHistoryReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientConsultation", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ActiveEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.Center", null)
+                        .WithMany()
+                        .HasForeignKey("CenterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Patients.PatientProfile", null)
+                        .WithMany()
+                        .HasForeignKey("PatientProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.Specialty", null)
+                        .WithMany()
+                        .HasForeignKey("SpecialtyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientConsultationProfileChange", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicalEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -4469,6 +5988,41 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientMedicalHistoryReview", null)
                         .WithMany()
                         .HasForeignKey("MedicalHistoryReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentBillingVersion", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.ClinicalEncounter", null)
+                        .WithMany()
+                        .HasForeignKey("ClinicalEncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.TreatmentPlan", null)
+                        .WithMany()
+                        .HasForeignKey("TreatmentPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentBillingVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TreatmentPlanId", "PreviousVersionId")
+                        .HasPrincipalKey("TreatmentPlanId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentInstallment", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentBillingVersion", null)
+                        .WithMany("Installments")
+                        .HasForeignKey("PatientTreatmentBillingVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -4608,6 +6162,15 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
                         .WithMany()
                         .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.TreatmentPaymentSignature", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicalCare.TreatmentPayment", null)
+                        .WithMany()
+                        .HasForeignKey("TreatmentPaymentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -4784,6 +6347,63 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.PeriodontalExam", null)
                         .WithMany()
                         .HasForeignKey("PeriodontalExamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChange", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.DentalTooth", null)
+                        .WithMany()
+                        .HasForeignKey("DentalToothId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.OdontogramExam", null)
+                        .WithMany()
+                        .HasForeignKey("OdontogramExamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.ClinicAdministration.DoctorProfile", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByDoctorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeFinding", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.OdontogramFindingType", null)
+                        .WithMany()
+                        .HasForeignKey("FindingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.ToothChange", null)
+                        .WithMany("Findings")
+                        .HasForeignKey("ToothChangeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeSurface", b =>
+                {
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.DentalSurface", null)
+                        .WithMany()
+                        .HasForeignKey("DentalSurfaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeFinding", null)
+                        .WithMany("Surfaces")
+                        .HasForeignKey("ToothChangeFindingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -5020,9 +6640,51 @@ namespace ClinicaRamirez.Api.Persistence.Migrations
                     b.Navigation("DoctorSpecialties");
                 });
 
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.ImplantSurgeryVersion", b =>
+                {
+                    b.Navigation("FollowUps");
+
+                    b.Navigation("Signatures");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticDentalVersion", b =>
+                {
+                    b.Navigation("Arches");
+
+                    b.Navigation("Radiographs");
+
+                    b.Navigation("Referrals");
+
+                    b.Navigation("ToothWidths");
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.OrthodonticVersion", b =>
+                {
+                    b.Navigation("MedicalHistory");
+
+                    b.Navigation("Relatives");
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.PatientTreatmentBillingVersion", b =>
+                {
+                    b.Navigation("Installments");
+                });
+
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.ClinicalCare.RadiographStudy", b =>
                 {
                     b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChange", b =>
+                {
+                    b.Navigation("Findings");
+                });
+
+            modelBuilder.Entity("ClinicaRamirez.Api.Domain.DentalCharting.ToothChangeFinding", b =>
+                {
+                    b.Navigation("Surfaces");
                 });
 
             modelBuilder.Entity("ClinicaRamirez.Api.Domain.Identity.Role", b =>
